@@ -1,5 +1,18 @@
 # typoseek
 
+## 1.0.0
+
+### Major Changes
+
+- `SerializedIndex` is no longer generic and shows only `format` and `version`. Replace `SerializedIndex<T>` with `SerializedIndex`, and pass a snapshot to `loadIndex` instead of reading its other fields, which are not part of the API.
+
+### Patch Changes
+
+- `addAllAsync` checks its time budget while it commits records too, so a commit slice no longer blocks the page much longer than a preparation slice. On 100,000 records the longest commit slice drops from about 40 ms to 15 ms, and the whole run takes about 20% longer.
+- `loadIndex` rejects a snapshot whose token stream header has a hole or whose limits hold `undefined`, with `INVALID_SERIALIZED_INDEX`. `toJSON` never writes either, so only hand-built or modified snapshots are affected.
+- Every export carries TSDoc, so editors show defaults, units, thrown error codes and links to the docs on hover.
+- `docs/versioning.md` lists what a major, minor and patch release may change, including the ranking order, error codes, the snapshot format and supported Node versions.
+
 ## 0.2.0
 
 ### Minor Changes
