@@ -3,7 +3,12 @@ import { TyposeekError } from './errors';
 
 const TOKEN_PATTERN = /[\p{L}\p{N}\p{M}]+/gu;
 
-/** @public */
+/**
+ * The default tokenizer: one span per run of letters, digits and combining marks. It does not split words in
+ * languages written without spaces; use the tokenizer from `typoseek/segmenter` for those.
+ *
+ * @public
+ */
 export function tokenize(text: string): TokenSpan[] {
   return Array.from(text.matchAll(TOKEN_PATTERN), (match) => ({
     start: match.index,

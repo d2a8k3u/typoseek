@@ -266,7 +266,13 @@ export function indexFromState<T>(state: KeyedState<T>): SearchIndex<T> {
   });
 }
 
-/** @public */
+/**
+ * Creates an empty index over records of type `T`.
+ *
+ * @throws `TyposeekError` with `INVALID_OPTION` when an option is invalid.
+ * @see {@link https://github.com/d2a8k3u/typoseek/blob/main/docs/options.md#index-options | Index options}
+ * @public
+ */
 export function createIndex<T extends object>(options: IndexOptions<T>): SearchIndex<T> {
   rejectUnknownOptions(options, INDEX_OPTION_KEYS);
   const { hooks, stopWords } = resolvePipelineOptions(options);

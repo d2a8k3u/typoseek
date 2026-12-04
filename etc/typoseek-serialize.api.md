@@ -4,31 +4,25 @@
 
 ```ts
 
-// @public (undocumented)
+// @public
 export interface AbortSignalLike {
-    // (undocumented)
     readonly aborted: boolean;
-    // (undocumented)
     readonly reason?: unknown;
 }
 
-// @public (undocumented)
+// @public
 export interface AsyncAddOptions {
-    // (undocumented)
     readonly signal?: AbortSignalLike;
 }
 
-// @public (undocumented)
+// @public
 export interface FieldMatch {
-    // (undocumented)
     readonly key: string;
-    // (undocumented)
     readonly ranges: readonly Range[];
-    // (undocumented)
     readonly valueIndex: number;
 }
 
-// @public (undocumented)
+// @public
 export type Filter<T> = ((item: T) => boolean) | {
     readonly key: ValuePath<T>;
     readonly equals: string | number | boolean | null;
@@ -37,176 +31,128 @@ export type Filter<T> = ((item: T) => boolean) | {
     readonly range: RangeBounds;
 };
 
-// @public (undocumented)
+// @public
 export type Id = string | number;
 
-// @public (undocumented)
+// @public
 export interface IndexHit<T> {
-    // (undocumented)
     readonly id: Id;
-    // (undocumented)
     readonly item: T;
-    // (undocumented)
     readonly matches: readonly FieldMatch[];
 }
 
-// @public (undocumented)
+// @public
 export type KeyPath<T, Leaf, Depth extends readonly unknown[] = []> = Depth['length'] extends 5 ? never : T extends object ? { [K in keyof T]-?: K extends string ? NonNullable<T[K]> extends (infer Value) ? Value extends Leaf ? K : Value extends readonly (infer Element)[] ? KeyPath<{ readonly [Key in K]: Element; }, Leaf, Depth> : `${K}.${KeyPath<Value, Leaf, [...Depth, unknown]>}` : never : never; }[keyof T] : never;
 
-// @public (undocumented)
+// @public
 export interface Limits {
-    // (undocumented)
     readonly maxExpansions: number;
-    // (undocumented)
     readonly maxQueryLength: number;
-    // (undocumented)
     readonly maxQueryTerms: number;
 }
 
-// @public (undocumented)
+// @public
 export function loadIndex<T extends object>(data: unknown, options?: LoadOptions): SearchIndex<T>;
 
-// @public (undocumented)
+// @public
 export interface LoadLimits {
-    // (undocumented)
     readonly maxRecords: number;
-    // (undocumented)
     readonly maxStopTerms: number;
-    // (undocumented)
     readonly maxSurfaces: number;
-    // (undocumented)
     readonly maxTextLength: number;
-    // (undocumented)
     readonly maxTokens: number;
 }
 
-// @public (undocumented)
+// @public
 export interface LoadOptions extends PipelineFunctions {
-    // (undocumented)
     readonly loadLimits?: Partial<LoadLimits>;
 }
 
-// @public (undocumented)
+// @public
 export type Normalizer = (term: string) => string;
 
-// @public (undocumented)
+// @public
 export interface PipelineFunctions {
-    // (undocumented)
     readonly normalize?: Normalizer;
-    // (undocumented)
     readonly stem?: Stemmer;
-    // (undocumented)
     readonly tokenize?: Tokenizer;
 }
 
-// @public (undocumented)
+// @public
 export type Range = readonly [start: number, end: number];
 
-// @public (undocumented)
+// @public
 export interface RangeBounds {
-    // (undocumented)
     readonly gt?: number | Date;
-    // (undocumented)
     readonly gte?: number | Date;
-    // (undocumented)
     readonly lt?: number | Date;
-    // (undocumented)
     readonly lte?: number | Date;
 }
 
-// @public (undocumented)
+// @public
 export interface SearchIndex<T> {
-    // (undocumented)
     add(record: T): void;
-    // (undocumented)
     addAll(records: readonly T[]): void;
-    // (undocumented)
     addAllAsync(records: readonly T[], options?: AsyncAddOptions): Promise<void>;
-    // (undocumented)
     has(id: Id): boolean;
-    // (undocumented)
     remove(id: Id): void;
-    // (undocumented)
     search(query: string, options?: SearchOptions<T>): SearchResponse<IndexHit<T>>;
-    // (undocumented)
     readonly size: number;
-    // (undocumented)
     toJSON(): SerializedIndex;
-    // (undocumented)
     update(record: T): void;
 }
 
-// @public (undocumented)
+// @public
 export interface SearchOptions<T> {
-    // (undocumented)
     readonly filter?: Filter<T> | readonly Filter<T>[];
-    // (undocumented)
     readonly fold?: boolean;
-    // (undocumented)
     readonly infix?: boolean;
-    // (undocumented)
     readonly limit?: number;
-    // (undocumented)
     readonly mode?: 'and' | 'or';
-    // (undocumented)
     readonly offset?: number;
-    // (undocumented)
     readonly prefix?: boolean;
-    // (undocumented)
     readonly sortBy?: SortBy<T>;
-    // (undocumented)
     readonly truncateQuery?: boolean;
-    // (undocumented)
     readonly typos?: false | TypoTolerance;
 }
 
-// @public (undocumented)
+// @public
 export interface SearchResponse<H> {
-    // (undocumented)
     readonly hits: readonly H[];
-    // (undocumented)
     readonly total: number;
 }
 
-// @public (undocumented)
+// @public
 export interface SerializedIndex {
-    // (undocumented)
     readonly format: 'typoseek-index';
-    // (undocumented)
     readonly version: 1;
 }
 
-// @public (undocumented)
+// @public
 export interface SortBy<T> {
-    // (undocumented)
     readonly direction?: 'asc' | 'desc';
-    // (undocumented)
     readonly key: ValuePath<T>;
 }
 
-// @public (undocumented)
+// @public
 export type Stemmer = (term: string) => string;
 
-// @public (undocumented)
+// @public
 export type Tokenizer = (text: string) => Iterable<TokenSpan>;
 
-// @public (undocumented)
+// @public
 export interface TokenSpan {
-    // (undocumented)
     readonly end: number;
-    // (undocumented)
     readonly start: number;
 }
 
-// @public (undocumented)
+// @public
 export interface TypoTolerance {
-    // (undocumented)
     readonly minLengthForOne?: number;
-    // (undocumented)
     readonly minLengthForTwo?: number;
 }
 
-// @public (undocumented)
+// @public
 export type ValuePath<T> = KeyPath<T, string | number | boolean | Date | null>;
 
 // (No @packageDocumentation comment for this package)

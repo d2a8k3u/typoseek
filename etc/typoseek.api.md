@@ -4,47 +4,38 @@
 
 ```ts
 
-// @public (undocumented)
+// @public
 export interface AbortSignalLike {
-    // (undocumented)
     readonly aborted: boolean;
-    // (undocumented)
     readonly reason?: unknown;
 }
 
-// @public (undocumented)
+// @public
 export interface ArrayHit<T> {
-    // (undocumented)
     readonly item: T;
-    // (undocumented)
     readonly matches: readonly FieldMatch[];
-    // (undocumented)
     readonly refIndex: number;
 }
 
-// @public (undocumented)
+// @public
 export interface AsyncAddOptions {
-    // (undocumented)
     readonly signal?: AbortSignalLike;
 }
 
-// @public (undocumented)
+// @public
 export function createIndex<T extends object>(options: IndexOptions<T>): SearchIndex<T>;
 
-// @public (undocumented)
+// @public
 export type ErrorCode = 'INVALID_OPTION' | 'INVALID_RECORD' | 'INVALID_ID' | 'DUPLICATE_ID' | 'UNKNOWN_ID' | 'QUERY_TOO_LONG' | 'TOO_MANY_TERMS' | 'INVALID_TOKEN_SPAN' | 'INVALID_PIPELINE_OUTPUT' | 'INDEX_BUSY' | 'ABORTED' | 'INVALID_SERIALIZED_INDEX' | 'UNSUPPORTED_VERSION' | 'SERIALIZED_INDEX_TOO_LARGE' | 'SEGMENTER_UNAVAILABLE';
 
-// @public (undocumented)
+// @public
 export interface FieldMatch {
-    // (undocumented)
     readonly key: string;
-    // (undocumented)
     readonly ranges: readonly Range[];
-    // (undocumented)
     readonly valueIndex: number;
 }
 
-// @public (undocumented)
+// @public
 export type Filter<T> = ((item: T) => boolean) | {
     readonly key: ValuePath<T>;
     readonly equals: string | number | boolean | null;
@@ -53,222 +44,173 @@ export type Filter<T> = ((item: T) => boolean) | {
     readonly range: RangeBounds;
 };
 
-// @public (undocumented)
+// @public
 export function foldTerm(term: string): string;
 
-// @public (undocumented)
+// @public
 export type Id = string | number;
 
-// @public (undocumented)
+// @public
 export type IdKey<T> = { [K in keyof T]-?: T[K] extends Id ? K : never; }[keyof T] & string;
 
-// @public (undocumented)
+// @public
 export interface IndexHit<T> {
-    // (undocumented)
     readonly id: Id;
-    // (undocumented)
     readonly item: T;
-    // (undocumented)
     readonly matches: readonly FieldMatch[];
 }
 
-// @public (undocumented)
+// @public
 export interface IndexOptions<T> extends PipelineOptions {
-    // (undocumented)
     readonly idKey: NoInfer<IdKey<T>>;
-    // (undocumented)
     readonly keys: readonly NoInfer<KeySpec<T>>[];
-    // (undocumented)
     readonly limits?: Partial<Limits>;
 }
 
-// @public (undocumented)
+// @public
 export function isTyposeekError(value: unknown): value is TyposeekError;
 
-// @public (undocumented)
+// @public
 export type KeyPath<T, Leaf, Depth extends readonly unknown[] = []> = Depth['length'] extends 5 ? never : T extends object ? { [K in keyof T]-?: K extends string ? NonNullable<T[K]> extends (infer Value) ? Value extends Leaf ? K : Value extends readonly (infer Element)[] ? KeyPath<{ readonly [Key in K]: Element; }, Leaf, Depth> : `${K}.${KeyPath<Value, Leaf, [...Depth, unknown]>}` : never : never; }[keyof T] : never;
 
-// @public (undocumented)
+// @public
 export type KeySpec<T> = TextPath<T> | {
     readonly path: TextPath<T>;
     readonly weight: number;
 };
 
-// @public (undocumented)
+// @public
 export interface Limits {
-    // (undocumented)
     readonly maxExpansions: number;
-    // (undocumented)
     readonly maxQueryLength: number;
-    // (undocumented)
     readonly maxQueryTerms: number;
 }
 
-// @public (undocumented)
+// @public
 export type Normalizer = (term: string) => string;
 
-// @public (undocumented)
+// @public
 export type ObjectSearchOptions<T> = SearchOptions<T> & PipelineOptions & {
     readonly limits?: Partial<Limits>;
     readonly keys: readonly KeySpec<T>[];
 };
 
-// @public (undocumented)
+// @public
 export interface PipelineFunctions {
-    // (undocumented)
     readonly normalize?: Normalizer;
-    // (undocumented)
     readonly stem?: Stemmer;
-    // (undocumented)
     readonly tokenize?: Tokenizer;
 }
 
-// @public (undocumented)
+// @public
 export interface PipelineOptions extends PipelineFunctions {
-    // (undocumented)
     readonly stopWords?: Iterable<string>;
 }
 
-// @public (undocumented)
+// @public
 export type Range = readonly [start: number, end: number];
 
-// @public (undocumented)
+// @public
 export interface RangeBounds {
-    // (undocumented)
     readonly gt?: number | Date;
-    // (undocumented)
     readonly gte?: number | Date;
-    // (undocumented)
     readonly lt?: number | Date;
-    // (undocumented)
     readonly lte?: number | Date;
 }
 
-// @public (undocumented)
+// @public
 export function search(items: readonly string[], query: string, options?: StringSearchOptions): SearchResponse<ArrayHit<string>>;
 
-// @public (undocumented)
+// @public
 export function search<T extends object>(items: readonly T[], query: string, options: NoInfer<ObjectSearchOptions<T>>): SearchResponse<ArrayHit<T>>;
 
-// @public (undocumented)
+// @public
 export interface SearchIndex<T> {
-    // (undocumented)
     add(record: T): void;
-    // (undocumented)
     addAll(records: readonly T[]): void;
-    // (undocumented)
     addAllAsync(records: readonly T[], options?: AsyncAddOptions): Promise<void>;
-    // (undocumented)
     has(id: Id): boolean;
-    // (undocumented)
     remove(id: Id): void;
-    // (undocumented)
     search(query: string, options?: SearchOptions<T>): SearchResponse<IndexHit<T>>;
-    // (undocumented)
     readonly size: number;
-    // (undocumented)
     toJSON(): SerializedIndex;
-    // (undocumented)
     update(record: T): void;
 }
 
-// @public (undocumented)
+// @public
 export interface SearchOptions<T> {
-    // (undocumented)
     readonly filter?: Filter<T> | readonly Filter<T>[];
-    // (undocumented)
     readonly fold?: boolean;
-    // (undocumented)
     readonly infix?: boolean;
-    // (undocumented)
     readonly limit?: number;
-    // (undocumented)
     readonly mode?: 'and' | 'or';
-    // (undocumented)
     readonly offset?: number;
-    // (undocumented)
     readonly prefix?: boolean;
-    // (undocumented)
     readonly sortBy?: SortBy<T>;
-    // (undocumented)
     readonly truncateQuery?: boolean;
-    // (undocumented)
     readonly typos?: false | TypoTolerance;
 }
 
-// @public (undocumented)
+// @public
 export interface SearchResponse<H> {
-    // (undocumented)
     readonly hits: readonly H[];
-    // (undocumented)
     readonly total: number;
 }
 
-// @public (undocumented)
+// @public
 export interface SerializedIndex {
-    // (undocumented)
     readonly format: 'typoseek-index';
-    // (undocumented)
     readonly version: 1;
 }
 
-// @public (undocumented)
+// @public
 export interface SortBy<T> {
-    // (undocumented)
     readonly direction?: 'asc' | 'desc';
-    // (undocumented)
     readonly key: ValuePath<T>;
 }
 
-// @public (undocumented)
+// @public
 export type Stemmer = (term: string) => string;
 
-// @public (undocumented)
+// @public
 export type StringSearchOptions = Omit<SearchOptions<string>, 'filter' | 'sortBy'> & PipelineOptions & {
     readonly limits?: Partial<Limits>;
     readonly filter?: ((item: string) => boolean) | readonly ((item: string) => boolean)[];
 };
 
-// @public (undocumented)
+// @public
 export type TextPath<T> = KeyPath<T, string | number>;
 
-// @public (undocumented)
+// @public
 export function tokenize(text: string): TokenSpan[];
 
-// @public (undocumented)
+// @public
 export type Tokenizer = (text: string) => Iterable<TokenSpan>;
 
-// @public (undocumented)
+// @public
 export interface TokenSpan {
-    // (undocumented)
     readonly end: number;
-    // (undocumented)
     readonly start: number;
 }
 
-// @public (undocumented)
+// @public
 export class TyposeekError extends Error {
     constructor(code: ErrorCode, message: string, details?: {
         readonly recordIndex?: number;
         readonly cause?: unknown;
     });
-    // (undocumented)
     readonly code: ErrorCode;
-    // (undocumented)
     readonly name = "TyposeekError";
-    // (undocumented)
     readonly recordIndex: number | undefined;
 }
 
-// @public (undocumented)
+// @public
 export interface TypoTolerance {
-    // (undocumented)
     readonly minLengthForOne?: number;
-    // (undocumented)
     readonly minLengthForTwo?: number;
 }
 
-// @public (undocumented)
+// @public
 export type ValuePath<T> = KeyPath<T, string | number | boolean | Date | null>;
 
 // (No @packageDocumentation comment for this package)
