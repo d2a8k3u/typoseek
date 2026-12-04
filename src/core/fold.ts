@@ -39,7 +39,13 @@ function foldCharacter(character: string): string {
   return FOLDS_LEFT_BY_DECOMPOSITION.get(character) ?? character;
 }
 
-/** @public */
+/**
+ * The default normalizer. Folds case and diacritics and maps letters such as `ß` and `ø` to plain forms, so
+ * `Straße` becomes `strasse`.
+ *
+ * @see {@link https://github.com/d2a8k3u/typoseek/blob/main/docs/query-and-ranking.md#ranking | Query syntax and ranking}
+ * @public
+ */
 export function foldTerm(term: string): string {
   if (!NON_ASCII.test(term)) {
     return term.toLowerCase();

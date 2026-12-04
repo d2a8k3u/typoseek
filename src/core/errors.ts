@@ -1,4 +1,9 @@
-/** @public */
+/**
+ * What a {@link TyposeekError} rejected. A minor release can add a code, so give a `switch` over it a `default` branch.
+ *
+ * @see {@link https://github.com/d2a8k3u/typoseek/blob/main/docs/errors.md | Errors}
+ * @public
+ */
 export type ErrorCode =
   | 'INVALID_OPTION'
   | 'INVALID_RECORD'
@@ -34,10 +39,20 @@ const KNOWN_ERROR_CODES: Readonly<Record<ErrorCode, true>> = {
   SEGMENTER_UNAVAILABLE: true,
 };
 
-/** @public */
+/**
+ * Thrown when typoseek rejects caller input. A rejected call leaves the index unchanged. The message names options,
+ * limits and counts, never record content, ids or query text. Errors thrown by your own tokenizer, normalizer, stemmer
+ * or filter predicate propagate unchanged.
+ *
+ * @see {@link https://github.com/d2a8k3u/typoseek/blob/main/docs/errors.md | Errors}
+ * @public
+ */
 export class TyposeekError extends Error {
+  /** Always `'TyposeekError'`. {@link isTyposeekError} checks it, because `instanceof` fails across package copies. */
   override readonly name = 'TyposeekError';
+  /** What was rejected. */
   readonly code: ErrorCode;
+  /** The position of the failing record in a batch or in one-shot items, otherwise `undefined`. */
   readonly recordIndex: number | undefined;
 
   constructor(code: ErrorCode, message: string, details?: { readonly recordIndex?: number; readonly cause?: unknown }) {
@@ -47,7 +62,12 @@ export class TyposeekError extends Error {
   }
 }
 
-/** @public */
+/**
+ * Tells whether `value` is a {@link TyposeekError}, also one thrown by another copy of the package: an object whose
+ * `name` is `'TyposeekError'` and whose `code` is an {@link ErrorCode}.
+ *
+ * @public
+ */
 export function isTyposeekError(value: unknown): value is TyposeekError {
   return (
     typeof value === 'object' &&

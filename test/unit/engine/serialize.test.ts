@@ -1,17 +1,11 @@
 import { describe, expect, test, vi } from 'vitest';
 import { foldTerm } from '../../../src/core/fold.ts';
 import { tokenize as wordTokenize } from '../../../src/core/tokenize.ts';
+import type { IndexSnapshot } from '../../../src/engine/snapshot.ts';
 import { createState, FIELD_BREAK, VALUE_BREAK } from '../../../src/engine/state.ts';
 import { createIndex } from '../../../src/index.ts';
 import { loadIndex } from '../../../src/serialize.ts';
-import type {
-  LoadLimits,
-  LoadOptions,
-  SearchIndex,
-  SerializedIndex,
-  Tokenizer,
-  TokenSpan,
-} from '../../../src/types.ts';
+import type { LoadLimits, LoadOptions, SearchIndex, Tokenizer, TokenSpan } from '../../../src/types.ts';
 
 vi.mock(import('../../../src/engine/state.ts'), async (importOriginal) => {
   const original = await importOriginal();
@@ -31,7 +25,7 @@ const FOX_TEXT = { title: 'fox', tags: ['fox', 'den'] } as const;
 
 const FOX: Doc = { id: 'b', ...FOX_TEXT };
 
-const BASE: SerializedIndex<Doc> = {
+const BASE: IndexSnapshot<Doc> = {
   format: 'typoseek-index',
   version: 1,
   idKey: 'id',

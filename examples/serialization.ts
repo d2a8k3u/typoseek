@@ -1,4 +1,4 @@
-import { createIndex, type Normalizer } from 'typoseek';
+import { createIndex, isTyposeekError, type Normalizer } from 'typoseek';
 import { loadIndex } from 'typoseek/serialize';
 
 interface Note {
@@ -28,8 +28,14 @@ const restored = loadIndex<Note>(JSON.parse(json), {
   loadLimits: { maxTextLength: 1_000_000 },
 });
 
-const snapshot = restored.toJSON();
 const dentistHits = restored.search('dentist').hits;
 console.log(restored.size, dentistHits.map((hit) => hit.id).join(','));
-console.log(snapshot.stopTerms.join(','), snapshot.limits.maxQueryTerms);
 console.log(restored.search('the').total);
+try {
+  restored.search('one two three four five');
+} catch (error) {
+  if (!isTyposeekError(error)) {
+    throw error;
+  }
+  console.log(error.code);
+}

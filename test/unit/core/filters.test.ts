@@ -107,6 +107,8 @@ describe('compileSort', () => {
     { id: 'two', values: [2, 0] },
     { id: 'a again', values: ['a'] },
     { id: 'date one', values: [new Date(1)] },
+    { id: 'private use', values: [''] },
+    { id: 'astral', values: ['\u{1F600}'] },
   ];
 
   function sortedIds(sortBy: SortBy<Item>): readonly string[] {
@@ -119,7 +121,20 @@ describe('compileSort', () => {
       .map((item) => item.id);
   }
 
-  const ascending = ['date one', 'two', 'three', 'B', 'a', 'a again', 'false', 'true', 'missing', 'null'];
+  const ascending = [
+    'date one',
+    'two',
+    'three',
+    'B',
+    'a',
+    'a again',
+    'astral',
+    'private use',
+    'false',
+    'true',
+    'missing',
+    'null',
+  ];
 
   test.each<[string, SortBy<Item>, readonly string[]]>([
     ['ascending by default', { key: 'values' }, ascending],
@@ -127,7 +142,7 @@ describe('compileSort', () => {
     [
       'descending',
       { key: 'values', direction: 'desc' },
-      ['true', 'false', 'a', 'a again', 'B', 'three', 'two', 'date one', 'missing', 'null'],
+      ['true', 'false', 'private use', 'astral', 'a', 'a again', 'B', 'three', 'two', 'date one', 'missing', 'null'],
     ],
   ])(
     'orders by the first value %s: numbers and Dates, code-unit strings, booleans, then missing, ties equal',

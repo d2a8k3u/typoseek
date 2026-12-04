@@ -192,6 +192,10 @@ test('loadIndex without a type argument returns SearchIndex of object', () => {
   expectTypeOf(loadIndex(snapshot)).toEqualTypeOf<SearchIndex<object>>();
 });
 
+test('toJSON exposes only the snapshot format and version', () => {
+  expectTypeOf<keyof ReturnType<SearchIndex<Book>['toJSON']>>().toEqualTypeOf<'format' | 'version'>();
+});
+
 test('LoadOptions loadLimits is a Partial of LoadLimits with maxTextLength', () => {
   expectTypeOf<Required<LoadOptions>['loadLimits']>().toEqualTypeOf<Partial<LoadLimits>>();
   expectTypeOf<keyof LoadLimits>().toEqualTypeOf<
