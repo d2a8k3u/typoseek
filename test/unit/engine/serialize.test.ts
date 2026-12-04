@@ -229,6 +229,7 @@ describe('loadIndex rejects a snapshot with a typed error', () => {
     ['limits without maxExpansions', { ...BASE, limits: { maxQueryLength: 256, maxQueryTerms: 16 } }],
     ['limits with an extra key', { ...BASE, limits: { ...BASE.limits, maxTokens: 9 } }],
     ['limits out of range', { ...BASE, limits: { ...BASE.limits, maxExpansions: 0 } }],
+    ['a limit set to undefined', { ...BASE, limits: { ...BASE.limits, maxExpansions: undefined } }],
   ])('with invalid options: %s', (_, data) => {
     expect(() => loadIndex(data)).toThrow(typoseekError('INVALID_SERIALIZED_INDEX'));
   });
@@ -253,6 +254,11 @@ describe('loadIndex rejects a snapshot with a typed error', () => {
     ['a slot that is not an integer', withStream(1, [1, 2, 2.5, FIELD_BREAK, 2, VALUE_BREAK, 3]), 1],
     ['a stream shorter than its header', withStream(1, [1]), 1],
     ['a header that counts a stop surface', withStream(0, [3, 1, 0, 1, 2, FIELD_BREAK, 3]), 0],
+    [
+      'a header with a hole',
+      withStream(0, Object.assign(sparseArray(7), { 1: 1, 2: 0, 3: 1, 4: 2, 5: FIELD_BREAK, 6: 3 })),
+      0,
+    ],
     ['a surface index past the last surface', withStream(1, [1, 2, 4, FIELD_BREAK, 2, VALUE_BREAK, 3]), 1],
     ['a batch code', withStream(1, [1, 2, -3, FIELD_BREAK, 2, VALUE_BREAK, 3]), 1],
     [
