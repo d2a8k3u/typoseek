@@ -4,17 +4,15 @@
 
 ```ts
 
-// @public (undocumented)
+// @public
 export function createSegmenterTokenizer(locales?: string | readonly string[]): Tokenizer;
 
-// @public (undocumented)
+// @public
 export type Tokenizer = (text: string) => Iterable<TokenSpan>;
 
-// @public (undocumented)
+// @public
 export interface TokenSpan {
-    // (undocumented)
     readonly end: number;
-    // (undocumented)
     readonly start: number;
 }
 

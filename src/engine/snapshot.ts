@@ -1,10 +1,19 @@
 import { compareCodePoints } from '../core/radix-tree';
-import type { SerializedIndex } from '../types';
+import type { Limits, SerializedIndex } from '../types';
 import { knownSurface, type KeyedState } from './state';
 
 type SnapshotSurface = readonly [surface: string, term: string | null];
 
-export function toSnapshot<T>(state: KeyedState<T>): SerializedIndex<T> {
+export interface IndexSnapshot<T> extends SerializedIndex {
+  readonly idKey: string;
+  readonly keys: readonly { readonly path: string; readonly weight: number }[];
+  readonly limits: Limits;
+  readonly stopTerms: readonly string[];
+  readonly surfaces: readonly SnapshotSurface[];
+  readonly records: readonly (readonly [item: T, stream: readonly number[]])[];
+}
+
+export function toSnapshot<T>(state: KeyedState<T>): IndexSnapshot<T> {
   const { idKey, fields, limits, pipeline } = state.config;
   const surfaces: SnapshotSurface[] = [];
   const surfaceIndexById = new Map<number, number>();

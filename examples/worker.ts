@@ -7,7 +7,7 @@ interface Note {
   text: string;
 }
 
-type Request = { type: 'load'; snapshot: SerializedIndex<Note> } | { type: 'search'; query: string };
+type Request = { type: 'load'; snapshot: SerializedIndex } | { type: 'search'; query: string };
 
 type Response = { type: 'loaded'; size: number } | { type: 'found'; ids: number[] };
 

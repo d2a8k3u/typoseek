@@ -5,9 +5,10 @@ import { itemAt, mulberry32 } from '../../bench/random.ts';
 import { expandTerm, INFIX_SCAN_PER_EXPANSION } from '../../src/core/expand.ts';
 import { DEFAULT_LIMITS } from '../../src/core/options.ts';
 import { compareTermRank } from '../../src/core/radix-tree.ts';
+import type { IndexSnapshot } from '../../src/engine/snapshot.ts';
 import { createIndex, type SearchIndex, type SearchOptions } from '../../src/index.ts';
 import { loadIndex } from '../../src/serialize.ts';
-import type { SerializedIndex } from '../../src/types.ts';
+import { snapshotOf } from '../support/engine.ts';
 
 vi.mock(import('../../src/core/expand.ts'), async (importOriginal) => {
   const original = await importOriginal();
@@ -389,10 +390,10 @@ const HOLE_SLOTS = 2 ** 24;
 
 const HELD_TAGS = ['fox', 'den', 'owl'] as const;
 
-function taggedSnapshot(): SerializedIndex<TaggedDoc> {
+function taggedSnapshot(): IndexSnapshot<TaggedDoc> {
   const index = createIndex<TaggedDoc>({ idKey: 'id', keys: ['title', 'tags'] });
   index.add({ id: 'a', title: 'fox', tags: HELD_TAGS });
-  return index.toJSON();
+  return snapshotOf(index);
 }
 
 function withTags(tags: readonly string[]): unknown {
@@ -420,7 +421,7 @@ describe(
       const sharedText = `${'-'.repeat(SHARED_TEXT_LENGTH - ' fox'.length)} fox`;
       const index = createIndex<SharedTextDoc>({ idKey: 'id', keys: ['body.text'] });
       index.add({ id: 'r0', body: { text: sharedText } });
-      const snapshot = index.toJSON();
+      const snapshot = snapshotOf(index);
       const [, stream] = itemAt(snapshot.records, 0);
       const shared = { text: sharedText };
       const hostile = structuredClone({
@@ -443,7 +444,7 @@ describe(
       const keys = Array.from({ length: KEY_PATH_COUNT }, (_, keyIndex) => `a.k${String(keyIndex)}` as const);
       const index = createIndex<KeyPathDoc>({ idKey: 'id', keys });
       index.add({ id: 'a', a: [] });
-      const snapshot = index.toJSON();
+      const snapshot = snapshotOf(index);
       const hostile: unknown = JSON.parse(
         JSON.stringify({
           ...snapshot,

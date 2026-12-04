@@ -12,7 +12,7 @@ interface Card {
   readonly tags?: readonly string[];
 }
 
-type Transport = (snapshot: SerializedIndex<Card>) => unknown;
+type Transport = (snapshot: SerializedIndex) => unknown;
 
 const TRANSPORTS: readonly (readonly [name: string, transport: Transport])[] = [
   ['JSON', (snapshot) => JSON.parse(JSON.stringify(snapshot)) as unknown],

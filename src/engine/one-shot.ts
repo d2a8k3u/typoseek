@@ -57,13 +57,26 @@ function checkStringItemOptions(filter: unknown, sortBy: unknown): void {
   }
 }
 
-/** @public */
+/**
+ * Searches an array of strings once, without keeping an index. `refIndex` of a hit is the string's position in
+ * `items`.
+ *
+ * @throws `TyposeekError` with `INVALID_RECORD` when an item is not a string, and the codes of `SearchIndex.search`.
+ * @public
+ */
 export function search(
   items: readonly string[],
   query: string,
   options?: StringSearchOptions,
 ): SearchResponse<ArrayHit<string>>;
-/** @public */
+/**
+ * Searches the `keys` of an array of objects once, without keeping an index. `refIndex` of a hit is the object's
+ * position in `items`.
+ *
+ * @throws `TyposeekError` with `INVALID_RECORD` when an item is not an object, and the codes of `createIndex` and
+ * `SearchIndex.search`.
+ * @public
+ */
 export function search<T extends object>(
   items: readonly T[],
   query: string,
