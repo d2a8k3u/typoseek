@@ -38,6 +38,18 @@ function passBudgetOnEveryClockRead(): void {
   });
 }
 
+function passBudgetOnceTheIndexGrows(index: SearchIndex<Note>): void {
+  let now = 0;
+  let sizeAtLastRead = index.size;
+  vi.spyOn(Date, 'now').mockImplementation(() => {
+    if (index.size !== sizeAtLastRead) {
+      sizeAtLastRead = index.size;
+      now += SLICE_BUDGET_MS + 1;
+    }
+    return now;
+  });
+}
+
 function watchedSignal(
   index: SearchIndex<Note>,
   abortAtRead: number | undefined,
@@ -97,6 +109,17 @@ describe('FR-13 addAllAsync', () => {
       { size: 1, found: [1] },
       { size: 2, found: [1, 2] },
     ]);
+    expect(foundIds(index)).toEqual([1, 2, 3]);
+  });
+
+  test('ends a commit slice once the clock passes the budget, even when preparation fit in one slice', async () => {
+    const index = noteIndex();
+    passBudgetOnceTheIndexGrows(index);
+    const { signal, views } = watchedSignal(index, undefined);
+
+    await index.addAllAsync(NOTES, { signal });
+
+    expect(views.map(({ size }) => size)).toEqual([0, 0, 1, 2]);
     expect(foundIds(index)).toEqual([1, 2, 3]);
   });
 
