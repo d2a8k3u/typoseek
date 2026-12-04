@@ -6,10 +6,10 @@ The index holds your record objects by reference. Do not change an indexed recor
 
 ## Serialization and workers
 
-`index.toJSON()` returns a snapshot with the records, the token streams, the stop terms and the limits. The snapshot holds the records by reference and writes them as they are, so they must survive `JSON.stringify` (a `Date` becomes a string) or the structured clone that `postMessage` uses.
+`index.toJSON()` returns a snapshot with the records, the token streams, the stop terms and the limits. Its type, `SerializedIndex`, shows only `format` and `version`: the other fields are not part of the API, so pass the snapshot to `loadIndex` and do not read them. The snapshot holds the records by reference and writes them as they are, so they must survive `JSON.stringify` (a `Date` becomes a string) or the structured clone that `postMessage` uses.
 
 ```ts
-import { createIndex, type Normalizer } from 'typoseek';
+import { createIndex, isTyposeekError, type Normalizer } from 'typoseek';
 import { loadIndex } from 'typoseek/serialize';
 
 interface Note {
@@ -39,17 +39,23 @@ const restored = loadIndex<Note>(JSON.parse(json), {
   loadLimits: { maxTextLength: 1_000_000 },
 });
 
-const snapshot = restored.toJSON();
 const dentistHits = restored.search('dentist').hits;
 console.log(restored.size, dentistHits.map((hit) => hit.id).join(','));
-console.log(snapshot.stopTerms.join(','), snapshot.limits.maxQueryTerms);
 console.log(restored.search('the').total);
+try {
+  restored.search('one two three four five');
+} catch (error) {
+  if (!isTyposeekError(error)) {
+    throw error;
+  }
+  console.log(error.code);
+}
 ```
 
 ```text
 2 2
-the 4
 2
+TOO_MANY_TERMS
 ```
 
 `loadIndex` needs the tokenizer, normalizer and stemmer the index was built with, because functions are not serialized. A different tokenizer is detected when the stored streams no longer match the record text. A different normalizer or stemmer is not detected, and searches then return wrong results without an error. Stop words and limits travel in the snapshot, so you do not pass them.
@@ -72,7 +78,7 @@ interface Note {
   text: string;
 }
 
-type Request = { type: 'load'; snapshot: SerializedIndex<Note> } | { type: 'search'; query: string };
+type Request = { type: 'load'; snapshot: SerializedIndex } | { type: 'search'; query: string };
 
 type Response = { type: 'loaded'; size: number } | { type: 'found'; ids: number[] };
 

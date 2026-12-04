@@ -18,7 +18,7 @@ Every export, by entry point.
 - `PipelineOptions`, `PipelineFunctions`, `Tokenizer`, `Normalizer`, `Stemmer`, `TokenSpan`: pipeline types.
 - `SearchResponse`, `IndexHit`, `ArrayHit`, `FieldMatch`, `Range`, `Id`: result types.
 - `AsyncAddOptions`, `AbortSignalLike`: options of `addAllAsync`; any `AbortSignal` fits `AbortSignalLike`.
-- `SerializedIndex`: the snapshot type.
+- `SerializedIndex`: the snapshot type; only `format` and `version` are public.
 
 ## `typoseek/serialize`
 

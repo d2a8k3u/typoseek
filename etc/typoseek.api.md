@@ -167,7 +167,7 @@ export interface SearchIndex<T> {
     // (undocumented)
     readonly size: number;
     // (undocumented)
-    toJSON(): SerializedIndex<T>;
+    toJSON(): SerializedIndex;
     // (undocumented)
     update(record: T): void;
 }
@@ -205,24 +205,9 @@ export interface SearchResponse<H> {
 }
 
 // @public (undocumented)
-export interface SerializedIndex<T> {
+export interface SerializedIndex {
     // (undocumented)
     readonly format: 'typoseek-index';
-    // (undocumented)
-    readonly idKey: string;
-    // (undocumented)
-    readonly keys: readonly {
-        readonly path: string;
-        readonly weight: number;
-    }[];
-    // (undocumented)
-    readonly limits: Limits;
-    // (undocumented)
-    readonly records: readonly (readonly [item: T, stream: readonly number[]])[];
-    // (undocumented)
-    readonly stopTerms: readonly string[];
-    // (undocumented)
-    readonly surfaces: readonly (readonly [surface: string, term: string | null])[];
     // (undocumented)
     readonly version: 1;
 }

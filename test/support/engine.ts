@@ -7,8 +7,9 @@ import {
 import { executeSearch } from '../../src/engine/execute.ts';
 import { highlightRecord } from '../../src/engine/highlight.ts';
 import { createPipeline, prepareRecord } from '../../src/engine/prepare.ts';
+import type { IndexSnapshot } from '../../src/engine/snapshot.ts';
 import { commitRecords, createBatch, createState, type KeyedState } from '../../src/engine/state.ts';
-import type { IndexHit, Limits, PipelineOptions, SearchOptions, SearchResponse } from '../../src/types.ts';
+import type { IndexHit, Limits, PipelineOptions, SearchIndex, SearchOptions, SearchResponse } from '../../src/types.ts';
 
 export interface EngineOptions extends PipelineOptions {
   readonly keys: readonly (string | { readonly path: string; readonly weight: number })[];
@@ -52,6 +53,10 @@ export function searchRecords<T>(
   searchOptions: SearchOptions<T> = {},
 ): SearchResponse<IndexHit<T>> {
   return searchState(buildState(records, engineOptions), query, searchOptions);
+}
+
+export function snapshotOf<T>(index: SearchIndex<T>): IndexSnapshot<T> {
+  return index.toJSON() as IndexSnapshot<T>;
 }
 
 export function hitIds(response: SearchResponse<IndexHit<unknown>>): readonly unknown[] {

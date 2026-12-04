@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { createIndex } from '../../../src/engine/create-index.ts';
 import { FIELD_BREAK, VALUE_BREAK } from '../../../src/engine/state.ts';
 import type { SearchIndex } from '../../../src/types.ts';
+import { snapshotOf } from '../../support/engine.ts';
 
 interface Book {
   readonly id: string;
@@ -34,7 +35,7 @@ describe('toJSON', () => {
     const updated: Book = { id: 'y', title: 'big owl', tags: ['night'] };
     index.update(updated);
 
-    const snapshot = index.toJSON();
+    const snapshot = snapshotOf(index);
 
     expect(snapshot).toEqual({
       format: 'typoseek-index',
@@ -72,6 +73,6 @@ describe('toJSON', () => {
 
     expect(() => index.toJSON()).toThrow(expect.objectContaining({ name: 'TyposeekError', code: 'INDEX_BUSY' }));
     await run;
-    expect(index.toJSON().records).toHaveLength(1);
+    expect(snapshotOf(index).records).toHaveLength(1);
   });
 });

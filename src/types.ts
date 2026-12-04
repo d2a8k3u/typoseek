@@ -162,7 +162,7 @@ export interface SearchIndex<T> {
   update(record: T): void;
   remove(id: Id): void;
   search(query: string, options?: SearchOptions<T>): SearchResponse<IndexHit<T>>;
-  toJSON(): SerializedIndex<T>;
+  toJSON(): SerializedIndex;
 }
 
 /** @public */
@@ -177,15 +177,9 @@ export type ObjectSearchOptions<T> = SearchOptions<T> &
   PipelineOptions & { readonly limits?: Partial<Limits>; readonly keys: readonly KeySpec<T>[] };
 
 /** @public */
-export interface SerializedIndex<T> {
+export interface SerializedIndex {
   readonly format: 'typoseek-index';
   readonly version: 1;
-  readonly idKey: string;
-  readonly keys: readonly { readonly path: string; readonly weight: number }[];
-  readonly limits: Limits;
-  readonly stopTerms: readonly string[];
-  readonly surfaces: readonly (readonly [surface: string, term: string | null])[];
-  readonly records: readonly (readonly [item: T, stream: readonly number[]])[];
 }
 
 /** @public */
