@@ -1,5 +1,6 @@
-import type { Filter, SortBy } from '../types';
+import type { Filter, RangeBounds, SortBy } from '../types';
 import { TyposeekError } from './errors';
+import { rejectUnknownOptions, type OptionKeys } from './option-keys';
 import {
   isObjectRecord,
   KEY_PATH_RULE,
@@ -17,6 +18,14 @@ interface NumericRange {
 }
 
 type EqualsValue = string | number | boolean | null;
+
+const KEY_FILTER_KEYS = { key: true, equals: true, range: true } satisfies OptionKeys<
+  Exclude<Filter<unknown>, (item: unknown) => boolean>
+>;
+
+const RANGE_BOUND_KEYS = { gt: true, gte: true, lt: true, lte: true } satisfies OptionKeys<RangeBounds>;
+
+const SORT_BY_KEYS = { key: true, direction: true } satisfies OptionKeys<SortBy<unknown>>;
 
 function invalidOption(option: string, rule: string): TyposeekError {
   return new TyposeekError('INVALID_OPTION', `${option} ${rule}`);
@@ -52,6 +61,7 @@ function toNumericRange(bounds: unknown, option: string): NumericRange {
   if (!isObjectRecord(bounds)) {
     throw invalidOption(option, 'must be an object with gt, gte, lt or lte');
   }
+  rejectUnknownOptions(bounds, RANGE_BOUND_KEYS, option);
   const { gt, gte, lt, lte } = bounds;
   if (gt === undefined && gte === undefined && lt === undefined && lte === undefined) {
     throw invalidOption(option, 'needs at least one of gt, gte, lt and lte');
@@ -101,6 +111,7 @@ function compileKeyFilter(spec: unknown, option: string): (item: unknown) => boo
   if (!isObjectRecord(spec)) {
     throw invalidOption(option, 'must be a predicate or an object with key and equals or range');
   }
+  rejectUnknownOptions(spec, KEY_FILTER_KEYS, option);
   const segments = keySegments(spec.key, `${option}.key`);
   const { equals, range } = spec;
   if ((equals === undefined) === (range === undefined)) {
@@ -206,6 +217,7 @@ export function compileSort<T>(sortBy: SortBy<T> | undefined): CompiledSort<T> |
   if (!isObjectRecord(spec)) {
     throw invalidOption('sortBy', 'must be an object with key and an optional direction');
   }
+  rejectUnknownOptions(spec, SORT_BY_KEYS, 'sortBy');
   const segments = keySegments(spec.key, 'sortBy.key');
   const sign = directionSign(spec.direction);
   return Object.freeze({

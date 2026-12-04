@@ -1,6 +1,19 @@
-import type { Limits, LoadLimits, Normalizer, SearchOptions, Stemmer, Tokenizer } from '../types';
+import type {
+  KeySpec,
+  Limits,
+  LoadLimits,
+  LoadOptions,
+  Normalizer,
+  PipelineFunctions,
+  PipelineOptions,
+  SearchOptions,
+  Stemmer,
+  Tokenizer,
+  TypoTolerance,
+} from '../types';
 import { TyposeekError } from './errors';
 import { compileFilter, compileSort, type CompiledSort } from './filters';
+import { rejectUnknownOptions, unknownOptionProblem, type OptionKeys } from './option-keys';
 import { isArray, isForbiddenPropertyName, isObjectRecord, KEY_PATH_RULE, parseKeyPath } from './paths';
 import { isIterableObject } from './tokenize';
 
@@ -47,6 +60,10 @@ function checkIntegerFields(
   }
   if (!isObjectRecord(partial)) {
     return { problem: `${option} must be an object` };
+  }
+  const unknownKeyProblem = unknownOptionProblem(partial, ranges, option);
+  if (unknownKeyProblem !== undefined) {
+    return { problem: unknownKeyProblem };
   }
   const values: Record<string, number> = {};
   for (const [field, range] of Object.entries(ranges)) {
@@ -126,6 +143,8 @@ type FieldCheck = { readonly field: ResolvedField } | { readonly problem: string
 
 const DEFAULT_KEY_WEIGHT = 1;
 
+const KEY_SPEC_KEYS = { path: true, weight: true } satisfies OptionKeys<Exclude<KeySpec<unknown>, string>>;
+
 function isPositiveFinite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
@@ -146,6 +165,10 @@ function checkKeySpec(spec: unknown, option: string): FieldCheck {
   }
   if (!isObjectRecord(spec)) {
     return { problem: `${option} must be a key path or an object with path and weight` };
+  }
+  const unknownKeyProblem = unknownOptionProblem(spec, KEY_SPEC_KEYS, option);
+  if (unknownKeyProblem !== undefined) {
+    return { problem: unknownKeyProblem };
   }
   const { path, weight } = spec;
   if (!isPositiveFinite(weight)) {
@@ -197,6 +220,13 @@ export interface ResolvedPipelineOptions {
 type OptionObject = Readonly<Record<string, unknown>>;
 
 const NO_STOP_WORDS: readonly string[] = Object.freeze([]);
+
+const PIPELINE_FUNCTION_KEYS = { tokenize: true, normalize: true, stem: true } satisfies OptionKeys<PipelineFunctions>;
+
+export const PIPELINE_OPTION_KEYS = {
+  ...PIPELINE_FUNCTION_KEYS,
+  stopWords: true,
+} satisfies OptionKeys<PipelineOptions>;
 
 function toOptionObject(options: unknown): OptionObject {
   if (!isObjectRecord(options)) {
@@ -257,12 +287,15 @@ export interface ResolvedLoadOptions {
 
 const SNAPSHOT_OWNED_OPTIONS: readonly string[] = ['stopWords', 'limits'];
 
+const LOAD_OPTION_KEYS = { ...PIPELINE_FUNCTION_KEYS, loadLimits: true } satisfies OptionKeys<LoadOptions>;
+
 export function resolveLoadOptions(options: unknown): ResolvedLoadOptions {
   const source = toOptionObject(options);
   const snapshotOwned = SNAPSHOT_OWNED_OPTIONS.find((option) => Object.hasOwn(source, option));
   if (snapshotOwned !== undefined) {
     throw invalidOption(`${snapshotOwned} cannot be passed to loadIndex, because the snapshot holds it`);
   }
+  rejectUnknownOptions(source, LOAD_OPTION_KEYS);
   return Object.freeze({ hooks: resolveHooks(source), loadLimits: resolveLoadLimits(source.loadLimits) });
 }
 
@@ -284,7 +317,22 @@ export interface ResolvedSearchOptions<T> {
   readonly truncateQuery: boolean;
 }
 
+export const SEARCH_OPTION_KEYS = {
+  mode: true,
+  prefix: true,
+  infix: true,
+  typos: true,
+  fold: true,
+  filter: true,
+  sortBy: true,
+  limit: true,
+  offset: true,
+  truncateQuery: true,
+} satisfies OptionKeys<SearchOptions<unknown>>;
+
 const DEFAULT_TYPOS: ResolvedTypos = Object.freeze({ minLengthForOne: 4, minLengthForTwo: 8 });
+
+const TYPO_TOLERANCE_KEYS = { minLengthForOne: true, minLengthForTwo: true } satisfies OptionKeys<TypoTolerance>;
 
 const MIN_LENGTH_FOR_ONE_RANGE: IntegerRange = { min: 1, max: Infinity };
 
@@ -345,6 +393,7 @@ function typosOption(value: unknown): ResolvedTypos | false {
   if (!isObjectRecord(value)) {
     throw invalidOption('typos must be false or an object');
   }
+  rejectUnknownOptions(value, TYPO_TOLERANCE_KEYS, 'typos');
   const minLengthForOne = integerOption(
     value.minLengthForOne,
     'typos.minLengthForOne',

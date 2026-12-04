@@ -1,9 +1,12 @@
 import { TyposeekError } from '../core/errors';
+import { rejectUnknownOptions, type OptionKeys } from '../core/option-keys';
 import {
+  PIPELINE_OPTION_KEYS,
   resolveKeySpecs,
   resolveLimits,
   resolvePipelineOptions,
   resolveSearchOptions,
+  SEARCH_OPTION_KEYS,
   SELF_FIELD,
 } from '../core/options';
 import { isArray } from '../core/paths';
@@ -23,6 +26,13 @@ import { commitRecords, createBatch, createState, type StateConfig } from './sta
 
 type OneShotOptions<T> = SearchOptions<T> &
   PipelineOptions & { readonly limits?: Partial<Limits>; readonly keys?: readonly KeySpec<T>[] };
+
+const ONE_SHOT_OPTION_KEYS = {
+  ...SEARCH_OPTION_KEYS,
+  ...PIPELINE_OPTION_KEYS,
+  limits: true,
+  keys: true,
+} satisfies OptionKeys<OneShotOptions<unknown>>;
 
 const NO_OPTIONS = Object.freeze({});
 
@@ -67,6 +77,7 @@ export function search<T>(
   const checked = checkedItems(items);
   const text = checkedQuery(query);
   const source: OneShotOptions<T> = options === undefined ? NO_OPTIONS : options;
+  rejectUnknownOptions(source, ONE_SHOT_OPTION_KEYS);
   const { hooks, stopWords } = resolvePipelineOptions(source);
   const itemKind = source.keys === undefined ? 'string' : 'object';
   if (itemKind === 'string') {
