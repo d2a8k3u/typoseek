@@ -136,4 +136,5 @@ Japanese, Chinese, Thai and other languages written without spaces need the [seg
 - [Segmenter and custom pipeline](https://github.com/d2a8k3u/typoseek/blob/main/docs/pipeline.md): `Intl.Segmenter` tokenizing and your own tokenizer, normalizer and stemmer.
 - [Migration](https://github.com/d2a8k3u/typoseek/blob/main/docs/migration.md): from Fuse, MiniSearch and match-sorter.
 - [API reference](https://github.com/d2a8k3u/typoseek/blob/main/docs/api.md): every export, by entry point.
+- [Versioning](https://github.com/d2a8k3u/typoseek/blob/main/docs/versioning.md): what a major, minor and patch release may change.
 - [Benchmark](https://github.com/d2a8k3u/typoseek/blob/main/BENCHMARK.md): every library, its settings and how to rerun it.
