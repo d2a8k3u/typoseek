@@ -177,6 +177,7 @@ describe('FR-13 addAllAsync', () => {
   test.each([
     ['options that are null', null],
     ['a signal that is not an object', { signal: true }],
+    ['a misspelled signal', { signl: new AbortController().signal }],
   ])('rejects %s with INVALID_OPTION', async (_, options) => {
     await expect(noteIndex().addAllAsync(NOTES, options as unknown as AsyncAddOptions)).rejects.toEqual(
       expect.objectContaining({ name: 'TyposeekError', code: 'INVALID_OPTION' }),

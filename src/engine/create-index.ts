@@ -1,13 +1,16 @@
 import { invariantViolation, TyposeekError } from '../core/errors';
+import { rejectUnknownOptions, type OptionKeys } from '../core/option-keys';
 import {
+  PIPELINE_OPTION_KEYS,
   resolveIdKey,
   resolveKeySpecs,
   resolveLimits,
   resolvePipelineOptions,
   resolveSearchOptions,
+  SEARCH_OPTION_KEYS,
 } from '../core/options';
 import { isArray, isObjectRecord } from '../core/paths';
-import type { Id, IndexOptions, SearchIndex, SearchOptions } from '../types';
+import type { AsyncAddOptions, Id, IndexOptions, SearchIndex, SearchOptions } from '../types';
 import { createPipeline, isValidId, prepareRecord } from './prepare';
 import { checkedQuery, searchResponse } from './respond';
 import { toSnapshot } from './snapshot';
@@ -24,6 +27,15 @@ import {
 } from './state';
 
 export const SLICE_BUDGET_MS = 10;
+
+const INDEX_OPTION_KEYS = {
+  ...PIPELINE_OPTION_KEYS,
+  idKey: true,
+  keys: true,
+  limits: true,
+} satisfies OptionKeys<IndexOptions<object>>;
+
+const ASYNC_ADD_OPTION_KEYS = { signal: true } satisfies OptionKeys<AsyncAddOptions>;
 
 type AbortSource = Readonly<Record<string, unknown>> | undefined;
 
@@ -51,6 +63,7 @@ function abortSource(options: unknown): AbortSource {
   if (!isObjectRecord(options)) {
     throw invalidOption('options must be an object');
   }
+  rejectUnknownOptions(options, ASYNC_ADD_OPTION_KEYS);
   const { signal } = options;
   if (signal === undefined || isObjectRecord(signal)) {
     return signal;
@@ -238,12 +251,14 @@ export function indexFromState<T>(state: KeyedState<T>): SearchIndex<T> {
       assertIdle();
       pruneSurfaces(state, withdrawDoc(state, removalDocNum(state, id)));
     },
-    search: (query: string, options?: SearchOptions<T>) =>
-      searchResponse(state, checkedQuery(query), resolveSearchOptions(options), (doc, _, matches) => ({
+    search: (query: string, options?: SearchOptions<T>) => {
+      rejectUnknownOptions(options, SEARCH_OPTION_KEYS);
+      return searchResponse(state, checkedQuery(query), resolveSearchOptions(options), (doc, _, matches) => ({
         id: doc.id,
         item: doc.item,
         matches,
-      })),
+      }));
+    },
     toJSON: () => {
       assertIdle();
       return toSnapshot(state);
@@ -253,6 +268,7 @@ export function indexFromState<T>(state: KeyedState<T>): SearchIndex<T> {
 
 /** @public */
 export function createIndex<T extends object>(options: IndexOptions<T>): SearchIndex<T> {
+  rejectUnknownOptions(options, INDEX_OPTION_KEYS);
   const { hooks, stopWords } = resolvePipelineOptions(options);
   const idKey = resolveIdKey(options.idKey);
   const fields = resolveKeySpecs(options.keys);

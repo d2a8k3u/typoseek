@@ -39,6 +39,20 @@ describe('front door input checks', () => {
     expect(() => searchFor(null)).toThrow(typoseekError('INVALID_OPTION'));
   });
 
+  test.each([
+    ['createIndex', () => createUnchecked({ idKey: 'id', keys: ['text'], limit: { maxQueryTerms: 2 } }), 'limit'],
+    ['index.search', () => uncheckedIndex(noteIndex()).search('fox', { limits: { maxQueryTerms: 2 } }), 'limits'],
+    ['one-shot search', () => searchUnchecked(['fox'], 'fox', { idKey: 'id' }), 'idKey'],
+  ])('rejects an option that %s does not take with INVALID_OPTION naming it', (_, attempt, option) => {
+    expect(attempt).toThrow(
+      expect.objectContaining({
+        name: 'TyposeekError',
+        code: 'INVALID_OPTION',
+        message: expect.stringContaining(`${option} `) as unknown,
+      }),
+    );
+  });
+
   test('rejects records that are not an array in addAll by throwing and in addAllAsync by rejecting, leaving the index empty and idle', async () => {
     const index = noteIndex();
     const unchecked = uncheckedIndex(index);

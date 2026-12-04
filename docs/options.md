@@ -1,5 +1,7 @@
 # Options
 
+Every option object, nested ones included, rejects a key it does not take with `INVALID_OPTION`, so a misspelled option such as `limits: { maxQueryLen: 5 }` fails at the call.
+
 ## Index options
 
 `createIndex<T>(options)` takes:

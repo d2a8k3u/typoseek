@@ -88,6 +88,8 @@ describe('compileFilter', () => {
     ['an invalid Date bound', { key: 'values', range: { gt: new Date(Number.NaN) } }, 'filter.range.gt'],
     ['a text bound', { key: 'values', range: { lt: '5' } }, 'filter.range.lt'],
     ['an invalid entry in an array', [() => true, 'values'], 'filter[1]'],
+    ['a spec with a misspelled key', { key: 'values', equals: 1, equal: 2 }, 'filter.equal'],
+    ['a range with a misspelled bound', { key: 'values', range: { gte: 1, lts: 5 } }, 'filter.range.lts'],
   ])('rejects %s as INVALID_OPTION naming the option', (_label, filter, option) => {
     expect(() => compileFilter(filter as Filter<Item>)).toThrow(invalidOption(option));
   });
@@ -139,6 +141,7 @@ describe('compileSort', () => {
     ['a string', 'values', 'sortBy'],
     ['a key path the parser rejects', { key: 'a.__proto__' }, 'sortBy.key'],
     ['an unknown direction', { key: 'values', direction: 'up' }, 'sortBy.direction'],
+    ['a misspelled direction key', { key: 'values', dir: 'desc' }, 'sortBy.dir'],
   ])('rejects %s as INVALID_OPTION naming the option', (_label, sortBy, option) => {
     expect(() => compileSort(sortBy as SortBy<Item>)).toThrow(invalidOption(option));
   });

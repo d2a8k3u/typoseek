@@ -94,6 +94,7 @@ describe('checkLimits', () => {
     ['maxExpansions above 1000', { maxExpansions: 1001 }, 'limits.maxExpansions'],
     ['a fractional limit', { maxQueryTerms: 2.5 }, 'limits.maxQueryTerms'],
     ['a limit given as text', { maxExpansions: '50' }, 'limits.maxExpansions'],
+    ['a misspelled limit', { maxQueryLen: 5 }, 'limits.maxQueryLen'],
   ])('reports %s as a problem naming the option', (_label, partial, option) => {
     expect(checkLimits(partial)).toEqual({ problem: namesOption(option) });
   });
@@ -183,6 +184,7 @@ describe('checkKeySpecs', () => {
     ['a weight of 0', [{ path: 'title', weight: 0 }], 'keys[0].weight'],
     ['an infinite weight', [{ path: 'title', weight: Infinity }], 'keys[0].weight'],
     ['a path given twice', ['title', { path: 'title', weight: 2 }], 'keys[1]'],
+    ['an object with a misspelled key', [{ path: 'title', weight: 1, wieght: 2 }], 'keys[0].wieght'],
   ])('reports %s as a problem naming the option', (_label, specs, option) => {
     expect(checkKeySpecs(specs)).toEqual({ problem: namesOption(option) });
   });
@@ -253,6 +255,8 @@ describe('resolveLoadOptions', () => {
     ['own limits, even undefined, which the snapshot holds', { limits: undefined }, 'limits'],
     ['a stem that is not a function', { stem: 'porter' }, 'stem'],
     ['an invalid load limit', { loadLimits: { maxTokens: 0 } }, 'loadLimits.maxTokens'],
+    ['a misspelled option', { loadLimit: { maxRecords: 1 } }, 'loadLimit'],
+    ['a misspelled option set to undefined', { normalise: undefined }, 'normalise'],
   ])('rejects %s as INVALID_OPTION naming the option', (_label, options, option) => {
     expect(() => resolveLoadOptions(options)).toThrow(invalidOption(option));
   });
@@ -327,6 +331,7 @@ describe('resolveSearchOptions', () => {
     ['minLengthForOne above the default minLengthForTwo', { typos: { minLengthForOne: 9 } }, 'typos.minLengthForTwo'],
     ['a fractional minLengthForTwo', { typos: { minLengthForTwo: 8.5 } }, 'typos.minLengthForTwo'],
     ['a null minLengthForTwo', { typos: { minLengthForTwo: null } }, 'typos.minLengthForTwo'],
+    ['a misspelled typos key', { typos: { minLengthForOn: 2 } }, 'typos.minLengthForOn'],
     ['an invalid filter', { filter: 'n' }, 'filter'],
     ['an invalid sortBy', { sortBy: 'n' }, 'sortBy'],
   ])('rejects %s as INVALID_OPTION naming the option', (_label, options, option) => {

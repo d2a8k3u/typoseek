@@ -2,7 +2,7 @@
 
 Every rejection of caller input throws a `TyposeekError` with a `code`. `isTyposeekError(value)` recognizes it across package copies, where `instanceof` fails. `recordIndex` holds the position of the failing record in a batch or in one-shot items. Messages carry option names, limits and counts, never record content, ids or query text. Exceptions thrown by your own tokenizer, normalizer, stemmer or filter predicate propagate unchanged.
 
-- `INVALID_OPTION`: an option value is invalid, or a key, filter or sort spec is invalid, or `query` is not a string, or `records` is not an array.
+- `INVALID_OPTION`: an option value is invalid, an option object has a key it does not take, or a key, filter or sort spec is invalid, or `query` is not a string, or `records` is not an array.
 - `INVALID_RECORD`: a record is not an object, or a one-shot item has the wrong kind.
 - `INVALID_ID`: the id is missing, empty, not a string or finite number, or a forbidden name.
 - `DUPLICATE_ID`: `add` of an id that is in the index or twice in one batch.
