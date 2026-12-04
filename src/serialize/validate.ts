@@ -131,7 +131,10 @@ function sizedParts(source: SnapshotObject, loadLimits: LoadLimits): SizedParts 
 }
 
 function hasExactlyLimitKeys(limits: SnapshotObject): boolean {
-  return Reflect.ownKeys(limits).length === LIMIT_KEYS.length && LIMIT_KEYS.every((key) => Object.hasOwn(limits, key));
+  return (
+    Reflect.ownKeys(limits).length === LIMIT_KEYS.length &&
+    LIMIT_KEYS.every((key) => Object.hasOwn(limits, key) && limits[key] !== undefined)
+  );
 }
 
 function snapshotOptions(source: SnapshotObject): SnapshotOptions {
@@ -221,8 +224,16 @@ function codedStream(slots: readonly unknown[], fieldCount: number, batch: Batch
     }
   }
   stream[fieldIndex] = fieldLength;
-  const headerMatches = slots.slice(0, fieldCount).every((fieldLength, index) => fieldLength === stream[index]);
-  return fieldIndex === fieldCount - 1 && headerMatches ? stream : undefined;
+  return fieldIndex === fieldCount - 1 && headerMatches(slots, stream, fieldCount) ? stream : undefined;
+}
+
+function headerMatches(slots: readonly unknown[], stream: Int32Array, fieldCount: number): boolean {
+  for (let index = 0; index < fieldCount; index += 1) {
+    if (slots[index] !== stream[index]) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function preparedRecord(

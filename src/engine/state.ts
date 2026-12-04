@@ -393,19 +393,36 @@ function commitRecord<T>(
   state.docNumById.set(record.id, docNum);
 }
 
+export interface RecordCommit<T> {
+  readonly commit: (record: PreparedRecord<T>, docNum: number) => void;
+  readonly addCreatedTermsToGramLists: () => void;
+}
+
+export function beginCommit<T>(state: IndexState<T>, batch: BatchContext): RecordCommit<T> {
+  const created: TermEntry[] = [];
+  const termEntryOf = committingTermEntries(state.terms, created);
+  return {
+    commit: (record, docNum) => {
+      commitRecord(state, record, docNum, batch, termEntryOf);
+      state.nextDocNum = Math.max(state.nextDocNum, docNum + 1);
+    },
+    addCreatedTermsToGramLists: () => {
+      addToGramLists(state.grams, created.splice(0));
+    },
+  };
+}
+
 export function commitRecords<T>(
   state: IndexState<T>,
   records: readonly PreparedRecord<T>[],
   firstDocNum: number,
   batch: BatchContext,
 ): void {
-  const created: TermEntry[] = [];
-  const termEntryOf = committingTermEntries(state.terms, created);
+  const { commit, addCreatedTermsToGramLists } = beginCommit(state, batch);
   for (const [offset, record] of records.entries()) {
-    commitRecord(state, record, firstDocNum + offset, batch, termEntryOf);
+    commit(record, firstDocNum + offset);
   }
-  state.nextDocNum = Math.max(state.nextDocNum, firstDocNum + records.length);
-  addToGramLists(state.grams, created);
+  addCreatedTermsToGramLists();
 }
 
 function existingTermEntry(terms: RadixTree<TermEntry>, term: string): TermEntry {

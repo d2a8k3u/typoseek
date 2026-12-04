@@ -15,6 +15,7 @@ import { createPipeline, isValidId, prepareRecord } from './prepare';
 import { checkedQuery, searchResponse } from './respond';
 import { toSnapshot } from './snapshot';
 import {
+  beginCommit,
   commitRecords,
   createBatch,
   createState,
@@ -42,7 +43,6 @@ type AbortSource = Readonly<Record<string, unknown>> | undefined;
 interface PreparedRun<T> {
   readonly batch: BatchContext;
   readonly prepared: readonly PreparedRecord<T>[];
-  readonly sliceEnds: readonly number[];
 }
 
 function invalidOption(problem: string): TyposeekError {
@@ -156,16 +156,14 @@ async function prepareInSlices<T>(
 ): Promise<PreparedRun<T>> {
   const batch = createBatch();
   const prepared: PreparedRecord<T>[] = [];
-  const sliceEnds: number[] = [];
   while (prepared.length < records.length) {
-    const sliceEnd = runSlice(prepared.length, records.length, (recordIndex) => {
+    runSlice(prepared.length, records.length, (recordIndex) => {
       prepared.push(prepareRecord(state, records[recordIndex], recordIndex, batch, 'add'));
     });
-    sliceEnds.push(sliceEnd);
     await nextTurn();
     throwIfAborted(signal);
   }
-  return { batch, prepared, sliceEnds };
+  return { batch, prepared };
 }
 
 async function rollBack<T>(state: KeyedState<T>, firstDocNum: number): Promise<void> {
@@ -187,9 +185,9 @@ async function rollBack<T>(state: KeyedState<T>, firstDocNum: number): Promise<v
 
 async function commitInSlices<T>(state: KeyedState<T>, run: PreparedRun<T>, signal: AbortSource): Promise<void> {
   const firstDocNum = state.nextDocNum;
-  let sliceStart = 0;
-  for (const sliceEnd of run.sliceEnds) {
-    if (sliceStart > 0) {
+  let committed = 0;
+  while (committed < run.prepared.length) {
+    if (committed > 0) {
       await nextTurn();
       const error = abortError(signal);
       if (error !== undefined) {
@@ -197,9 +195,20 @@ async function commitInSlices<T>(state: KeyedState<T>, run: PreparedRun<T>, sign
         throw error;
       }
     }
-    commitRecords(state, run.prepared.slice(sliceStart, sliceEnd), state.nextDocNum, run.batch);
-    sliceStart = sliceEnd;
+    committed = commitSlice(state, run, committed);
   }
+}
+
+function commitSlice<T>(state: KeyedState<T>, { batch, prepared }: PreparedRun<T>, from: number): number {
+  const { commit, addCreatedTermsToGramLists } = beginCommit(state, batch);
+  return runSlice(from, prepared.length, (position) => {
+    const record = prepared[position];
+    if (record === undefined) {
+      throw invariantViolation('a commit slice runs past the prepared records');
+    }
+    commit(record, state.nextDocNum);
+    addCreatedTermsToGramLists();
+  });
 }
 
 async function addRecordsAsync<T>(
