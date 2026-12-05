@@ -20,7 +20,7 @@ export interface StateConfig {
 
 export interface TermEntry {
   readonly term: string;
-  readonly postings: Map<number, number>;
+  readonly docNums: number[];
   readonly surfaceIds: number[];
 }
 
@@ -96,21 +96,37 @@ export function batchPosition(code: number): number {
   return FIRST_BATCH_CODE - code;
 }
 
-function visitTokenSlots(
+function visitTokenSlots(stream: Int32Array, fieldCount: number, visit: (slot: number, code: number) => void): void {
+  for (let slot = fieldCount; slot < stream.length; slot += 1) {
+    const code = stream[slot];
+    if (code !== undefined && code !== VALUE_BREAK && code !== FIELD_BREAK) {
+      visit(slot, code);
+    }
+  }
+}
+
+export function visitFieldFrequencies(
   stream: Int32Array,
   fieldCount: number,
-  visit: (slot: number, code: number, fieldIndex: number) => void,
+  surfaceIds: ReadonlySet<number>,
+  visit: (fieldIndex: number, frequency: number) => void,
 ): void {
   let fieldIndex = 0;
-  for (const [slot, code] of stream.entries()) {
-    if (slot < fieldCount || code === VALUE_BREAK) {
-      continue;
-    }
+  let frequency = 0;
+  for (let slot = fieldCount; slot < stream.length; slot += 1) {
+    const code = stream[slot];
     if (code === FIELD_BREAK) {
+      if (frequency > 0) {
+        visit(fieldIndex, frequency);
+      }
       fieldIndex += 1;
-    } else {
-      visit(slot, code, fieldIndex);
+      frequency = 0;
+    } else if (code !== undefined && surfaceIds.has(code)) {
+      frequency += 1;
     }
+  }
+  if (frequency > 0) {
+    visit(fieldIndex, frequency);
   }
 }
 
@@ -167,6 +183,33 @@ function countBefore<E>(items: readonly E[], isBefore: (item: E) => boolean): nu
     }
   }
   return low;
+}
+
+function docNumPosition(docNums: readonly number[], docNum: number): number {
+  const last = docNums.at(-1);
+  if (last === undefined || last < docNum) {
+    return docNums.length;
+  }
+  return countBefore(docNums, (listed) => listed < docNum);
+}
+
+export function holdsDocNum(docNums: readonly number[], docNum: number): boolean {
+  return docNums[docNumPosition(docNums, docNum)] === docNum;
+}
+
+function insertDocNum(docNums: number[], docNum: number): void {
+  const position = docNumPosition(docNums, docNum);
+  if (docNums[position] !== docNum) {
+    docNums.splice(position, 0, docNum);
+  }
+}
+
+function removeDocNum(docNums: number[], docNum: number): void {
+  const position = docNumPosition(docNums, docNum);
+  if (docNums[position] !== docNum) {
+    throw invariantViolation('a retracted record is missing from the postings of its term');
+  }
+  docNums.splice(position, 1);
 }
 
 function mergeByRank(listed: readonly TermEntry[], added: readonly TermEntry[]): TermEntry[] {
@@ -285,23 +328,37 @@ function removeFromGramLists(grams: Map<string, GramList>, deleted: readonly Ter
   }
 }
 
-type TermEntryOf = (term: string) => TermEntry;
+interface CommittingTerms {
+  readonly entryOf: (term: string) => TermEntry;
+  readonly addSurface: (term: string, surfaceId: number) => void;
+}
 
-function committingTermEntries(terms: RadixTree<TermEntry>, created: TermEntry[]): TermEntryOf {
+function committingTerms(terms: RadixTree<TermEntry>, created: TermEntry[]): CommittingTerms {
   const touched = new Map<string, TermEntry>();
-  return (term) => {
+  const listedEntry = (term: string): TermEntry | undefined => {
     const touchedEntry = touched.get(term);
     if (touchedEntry !== undefined) {
       return touchedEntry;
     }
-    let entry = terms.get(term);
-    if (entry === undefined) {
-      entry = { term, postings: new Map(), surfaceIds: [] };
-      terms.set(term, entry);
-      created.push(entry);
+    const entry = terms.get(term);
+    if (entry !== undefined) {
+      touched.set(term, entry);
     }
-    touched.set(term, entry);
     return entry;
+  };
+  return {
+    entryOf: (term) => listedEntry(term) ?? existingTermEntry(terms, term),
+    addSurface: (term, surfaceId) => {
+      const listed = listedEntry(term);
+      if (listed !== undefined) {
+        listed.surfaceIds.push(surfaceId);
+        return;
+      }
+      const entry: TermEntry = { term, docNums: [], surfaceIds: [surfaceId] };
+      terms.set(term, entry);
+      touched.set(term, entry);
+      created.push(entry);
+    },
   };
 }
 
@@ -330,14 +387,14 @@ function registerSurface(
   state: IndexState<unknown>,
   batch: BatchContext,
   position: number,
-  termEntryOf: TermEntryOf,
+  committing: CommittingTerms,
 ): SurfaceEntry {
   const { surface, term } = newSurfaceAt(batch, position);
   const entry: SurfaceEntry = { id: allocateSurfaceId(state), surface, term, docCount: 0 };
   state.surfaces.set(surface, entry);
   state.surfacesById.set(entry.id, entry);
   if (term !== undefined) {
-    termEntryOf(term).surfaceIds.push(entry.id);
+    committing.addSurface(term, entry.id);
   }
   batch.assignedIds[position] = entry.id;
   return entry;
@@ -347,7 +404,7 @@ function committedSurface(
   state: IndexState<unknown>,
   batch: BatchContext,
   code: number,
-  termEntryOf: TermEntryOf,
+  committing: CommittingTerms,
 ): SurfaceEntry {
   if (code >= 0) {
     return knownSurface(state, code);
@@ -355,7 +412,7 @@ function committedSurface(
   const position = batchPosition(code);
   const assignedId = batch.assignedIds[position];
   return assignedId === undefined
-    ? registerSurface(state, batch, position, termEntryOf)
+    ? registerSurface(state, batch, position, committing)
     : knownSurface(state, assignedId);
 }
 
@@ -370,19 +427,17 @@ function commitRecord<T>(
   record: PreparedRecord<T>,
   docNum: number,
   batch: BatchContext,
-  termEntryOf: TermEntryOf,
+  committing: CommittingTerms,
 ): void {
   const fieldCount = state.config.fields.length;
   const { stream } = record;
   const recordSurfaces = new Set<SurfaceEntry>();
-  visitTokenSlots(stream, fieldCount, (slot, code, fieldIndex) => {
-    const surface = committedSurface(state, batch, code, termEntryOf);
+  visitTokenSlots(stream, fieldCount, (slot, code) => {
+    const surface = committedSurface(state, batch, code, committing);
     stream[slot] = surface.id;
     recordSurfaces.add(surface);
     if (surface.term !== undefined) {
-      const { postings } = termEntryOf(surface.term);
-      const key = docNum * fieldCount + fieldIndex;
-      postings.set(key, (postings.get(key) ?? 0) + 1);
+      insertDocNum(committing.entryOf(surface.term).docNums, docNum);
     }
   });
   for (const surface of recordSurfaces) {
@@ -400,10 +455,10 @@ export interface RecordCommit<T> {
 
 export function beginCommit<T>(state: IndexState<T>, batch: BatchContext): RecordCommit<T> {
   const created: TermEntry[] = [];
-  const termEntryOf = committingTermEntries(state.terms, created);
+  const committing = committingTerms(state.terms, created);
   return {
     commit: (record, docNum) => {
-      commitRecord(state, record, docNum, batch, termEntryOf);
+      commitRecord(state, record, docNum, batch, committing);
       state.nextDocNum = Math.max(state.nextDocNum, docNum + 1);
     },
     addCreatedTermsToGramLists: () => {
@@ -446,17 +501,20 @@ export function retractRecord<T>(state: IndexState<T>, docNum: number): Readonly
   if (doc === undefined) {
     throw invariantViolation('a retracted docNum is not indexed');
   }
-  const fieldCount = state.config.fields.length;
   const retracted = new Set<number>();
-  visitTokenSlots(doc.stream, fieldCount, (_, surfaceId, fieldIndex) => {
-    const { term } = knownSurface(state, surfaceId);
+  visitTokenSlots(doc.stream, state.config.fields.length, (_, surfaceId) => {
     retracted.add(surfaceId);
-    if (term !== undefined) {
-      existingTermEntry(state.terms, term).postings.delete(docNum * fieldCount + fieldIndex);
-    }
   });
+  const retractedTerms = new Set<string>();
   for (const surfaceId of retracted) {
-    knownSurface(state, surfaceId).docCount -= 1;
+    const surface = knownSurface(state, surfaceId);
+    surface.docCount -= 1;
+    if (surface.term !== undefined) {
+      retractedTerms.add(surface.term);
+    }
+  }
+  for (const term of retractedTerms) {
+    removeDocNum(existingTermEntry(state.terms, term).docNums, docNum);
   }
   addFieldLengths(state.lengthSums, doc.stream, -1);
   return retracted;
