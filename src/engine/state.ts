@@ -105,22 +105,29 @@ function visitTokenSlots(stream: Int32Array, fieldCount: number, visit: (slot: n
   }
 }
 
-export function fieldFrequencies(
+export function visitFieldFrequencies(
   stream: Int32Array,
   fieldCount: number,
   surfaceIds: ReadonlySet<number>,
-): readonly number[] {
-  const frequencies = new Array<number>(fieldCount).fill(0);
+  visit: (fieldIndex: number, frequency: number) => void,
+): void {
   let fieldIndex = 0;
+  let frequency = 0;
   for (let slot = fieldCount; slot < stream.length; slot += 1) {
     const code = stream[slot];
     if (code === FIELD_BREAK) {
+      if (frequency > 0) {
+        visit(fieldIndex, frequency);
+      }
       fieldIndex += 1;
+      frequency = 0;
     } else if (code !== undefined && surfaceIds.has(code)) {
-      frequencies[fieldIndex] = (frequencies[fieldIndex] ?? 0) + 1;
+      frequency += 1;
     }
   }
-  return frequencies;
+  if (frequency > 0) {
+    visit(fieldIndex, frequency);
+  }
 }
 
 export function newSurfaceAt(batch: BatchContext, position: number): NewSurface {

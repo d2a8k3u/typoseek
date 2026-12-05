@@ -17,11 +17,11 @@ import { selectPage } from '../core/top-k';
 import { processSurface } from './prepare';
 import {
   averageFieldLength,
-  fieldFrequencies,
   holdsDocNum,
   indexedDoc,
   knownSurface,
   valueRuns,
+  visitFieldFrequencies,
   type IndexState,
   type Pipeline,
   type TermEntry,
@@ -110,7 +110,27 @@ interface MatchedClause {
   readonly terms: readonly MatchedTerm[];
 }
 
-interface PositiveClause extends MatchedClause {
+interface HeldMatch {
+  readonly match: TermMatch;
+  readonly docNums: readonly number[];
+}
+
+interface CandidateClause {
+  readonly docNumLists: readonly (readonly number[])[];
+  readonly hitsAmong: (isCandidate: Uint8Array) => ReadonlyMap<number, ClauseHit>;
+}
+
+interface CountedClause extends CandidateClause {
+  readonly docCount: number;
+}
+
+interface ClauseCoverage {
+  readonly clauses: readonly CountedClause[];
+  readonly covered: readonly number[];
+}
+
+interface PositiveClause {
+  readonly hits: ReadonlyMap<number, ClauseHit>;
   readonly idf: number;
 }
 
@@ -281,13 +301,10 @@ function fieldWeight<T>(context: SearchContext<T>, stream: Int32Array, fieldInde
 
 function weightedFrequency<T>(context: SearchContext<T>, docNum: number, matched: MatchedTerm): number {
   const { stream } = indexedDoc(context.state, docNum);
-  const frequencies = fieldFrequencies(stream, context.fields.length, matched.surfaceIds);
   let weighted = 0;
-  for (const [fieldIndex, tf] of frequencies.entries()) {
-    if (tf > 0) {
-      weighted += fieldWeight(context, stream, fieldIndex, tf);
-    }
-  }
+  visitFieldFrequencies(stream, context.fields.length, matched.surfaceIds, (fieldIndex, tf) => {
+    weighted += fieldWeight(context, stream, fieldIndex, tf);
+  });
   return weighted;
 }
 
@@ -300,11 +317,21 @@ function compareTermHits(a: TermHit, b: TermHit): number {
   );
 }
 
-function termClauseMatch<T>(context: SearchContext<T>, clause: TermClause): MatchedClause {
-  const matches = expandClause(context, clause);
+function heldMatches<T>(context: SearchContext<T>, clause: TermClause): readonly HeldMatch[] {
+  return expandClause(context, clause).map((match) => ({ match, docNums: docNumsHolding(context, match) }));
+}
+
+function termClauseHits<T>(
+  context: SearchContext<T>,
+  held: readonly HeldMatch[],
+  isCandidate: Uint8Array,
+): ReadonlyMap<number, ClauseHit> {
   const hits = new Map<number, TermHit>();
-  for (const match of matches) {
-    for (const docNum of docNumsHolding(context, match)) {
+  for (const { match, docNums } of held) {
+    for (const docNum of docNums) {
+      if (isCandidate[docNum] !== 1) {
+        continue;
+      }
       const hit = {
         typoCost: typoCost(match.expansion),
         kind: match.expansion.kind,
@@ -317,7 +344,7 @@ function termClauseMatch<T>(context: SearchContext<T>, clause: TermClause): Matc
       }
     }
   }
-  return { hits, terms: matches };
+  return hits;
 }
 
 function negatedTermDocNums<T>(context: SearchContext<T>, clause: TermClause): readonly number[] {
@@ -404,17 +431,58 @@ function excludedDocNums<T>(context: SearchContext<T>, plan: QueryPlan): Readonl
   ]);
 }
 
-function withIdf<T>(context: SearchContext<T>, clauses: readonly MatchedClause[]): readonly PositiveClause[] {
-  const recordCount = context.state.docs.size;
-  return clauses.map((clause) => ({ ...clause, idf: idf(recordCount, clause.hits.size) }));
+function termCandidateClause<T>(context: SearchContext<T>, held: readonly HeldMatch[]): CandidateClause {
+  return {
+    docNumLists: held.map(({ docNums }) => docNums),
+    hitsAmong: (isCandidate) => termClauseHits(context, held, isCandidate),
+  };
 }
 
-function combine(positives: readonly PositiveClause[], mode: 'and' | 'or'): readonly number[] {
-  if (mode === 'or') {
-    return [...new Set(positives.flatMap(({ hits }) => [...hits.keys()]))];
+function phraseCandidateClause(phrase: MatchedClause): CandidateClause {
+  return { docNumLists: [[...phrase.hits.keys()]], hitsAmong: () => phrase.hits };
+}
+
+function clauseCoverage(
+  clauses: readonly CandidateClause[],
+  docNumLimit: number,
+  requiredClauses: number,
+): ClauseCoverage {
+  const matchedClauses = new Uint32Array(docNumLimit);
+  const lastClauseMark = new Uint32Array(docNumLimit);
+  const covered: number[] = [];
+  const counted = clauses.map((clause, clauseIndex) => {
+    const mark = clauseIndex + 1;
+    let docCount = 0;
+    for (const docNums of clause.docNumLists) {
+      for (const docNum of docNums) {
+        if (lastClauseMark[docNum] === mark) {
+          continue;
+        }
+        lastClauseMark[docNum] = mark;
+        const matched = (matchedClauses[docNum] ?? 0) + 1;
+        matchedClauses[docNum] = matched;
+        docCount += 1;
+        if (matched === requiredClauses) {
+          covered.push(docNum);
+        }
+      }
+    }
+    return { ...clause, docCount };
+  });
+  return { clauses: counted, covered };
+}
+
+function positiveClauses<T>(
+  context: SearchContext<T>,
+  clauses: readonly CountedClause[],
+  candidates: readonly number[],
+): readonly PositiveClause[] {
+  const { state } = context;
+  const isCandidate = new Uint8Array(state.nextDocNum);
+  for (const docNum of candidates) {
+    isCandidate[docNum] = 1;
   }
-  const rarest = positives.reduce((rarer, clause) => (clause.hits.size < rarer.hits.size ? clause : rarer));
-  return [...rarest.hits.keys()].filter((docNum) => positives.every(({ hits }) => hits.has(docNum)));
+  return clauses.map((clause) => ({ hits: clause.hitsAmong(isCandidate), idf: idf(state.docs.size, clause.docCount) }));
 }
 
 function rankKey(docNum: number, positives: readonly PositiveClause[]): RankKey {
@@ -494,20 +562,23 @@ function orderedPage<T>(
 }
 
 function isListedInOrder<T>(
-  positives: readonly PositiveClause[],
+  clauses: readonly CandidateClause[],
   excluded: ReadonlySet<number>,
   options: ResolvedSearchOptions<T>,
 ): boolean {
-  return positives.length === 0 && excluded.size === 0 && options.filter === undefined && options.sortBy === undefined;
+  return clauses.length === 0 && excluded.size === 0 && options.filter === undefined && options.sortBy === undefined;
 }
 
 export function executeSearch<T>(state: IndexState<T>, query: string, options: ResolvedSearchOptions<T>): SearchPage {
   const plan = queryPlan(state, query, options);
   const context = searchContext(state, options);
-  const termMatches = plan.positiveTerms.map((clause) => termClauseMatch(context, clause));
+  const termClauses = plan.positiveTerms.map((clause) => heldMatches(context, clause));
   const phraseMatches = plan.positivePhrases.map((phrase) => phraseMatch(context, phrase));
-  const positives = withIdf(context, [...termMatches, ...phraseMatches]);
-  const termClauseTerms = termMatches.flatMap(({ terms }) => terms);
+  const clauses = [
+    ...termClauses.map((held) => termCandidateClause(context, held)),
+    ...phraseMatches.map(phraseCandidateClause),
+  ];
+  const termClauseTerms = termClauses.flatMap((held) => held.map(({ match }) => match));
   const marks: Marks = {
     termClauseTerms,
     termClauseMarks: recordMarks(termClauseTerms, options.fold),
@@ -516,13 +587,16 @@ export function executeSearch<T>(state: IndexState<T>, query: string, options: R
   };
   const excluded = excludedDocNums(context, plan);
   const toRanked = (docNum: number): RankedRecord => rankedRecord(docNum, marks);
-  if (isListedInOrder(positives, excluded, options)) {
+  if (isListedInOrder(clauses, excluded, options)) {
     return { total: state.docs.size, page: docNumsInOrder(state, options.offset, options.limit).map(toRanked) };
   }
   const { filter } = options;
-  const candidates = (positives.length === 0 ? [...state.docs.keys()] : combine(positives, options.mode)).filter(
+  const coverage = clauseCoverage(clauses, state.nextDocNum, options.mode === 'and' ? clauses.length : 1);
+  const matching = clauses.length === 0 ? [...state.docs.keys()] : coverage.covered;
+  const candidates = matching.filter(
     (docNum) => !excluded.has(docNum) && (filter === undefined || filter(indexedDoc(state, docNum).item)),
   );
+  const positives = positiveClauses(context, coverage.clauses, candidates);
   const { total, page } = orderedPage(context, candidates, positives);
   return { total, page: page.map(toRanked) };
 }
