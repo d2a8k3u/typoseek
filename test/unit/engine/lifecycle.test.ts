@@ -397,6 +397,14 @@ describe('invariant violations', () => {
         commitRecords(state, [{ id: 'x', item: {}, stream: Int32Array.from([1, -3]) }], 0, createBatch());
       },
     ],
+    [
+      'a commit of a known surface whose term the vocabulary does not hold',
+      (state: KeyedState<unknown>) => {
+        addAll(state, [{ id: 'a', title: 'fox' }]);
+        state.terms.delete('fox');
+        addAll(state, [{ id: 'b', title: 'fox' }]);
+      },
+    ],
     ['a retract of a docNum that is not indexed', (state: KeyedState<unknown>) => retractRecord(state, 7)],
     [
       'a retract of a record its term postings do not list',

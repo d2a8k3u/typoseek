@@ -328,23 +328,37 @@ function removeFromGramLists(grams: Map<string, GramList>, deleted: readonly Ter
   }
 }
 
-type TermEntryOf = (term: string) => TermEntry;
+interface CommittingTerms {
+  readonly entryOf: (term: string) => TermEntry;
+  readonly addSurface: (term: string, surfaceId: number) => void;
+}
 
-function committingTermEntries(terms: RadixTree<TermEntry>, created: TermEntry[]): TermEntryOf {
+function committingTerms(terms: RadixTree<TermEntry>, created: TermEntry[]): CommittingTerms {
   const touched = new Map<string, TermEntry>();
-  return (term) => {
+  const listedEntry = (term: string): TermEntry | undefined => {
     const touchedEntry = touched.get(term);
     if (touchedEntry !== undefined) {
       return touchedEntry;
     }
-    let entry = terms.get(term);
-    if (entry === undefined) {
-      entry = { term, docNums: [], surfaceIds: [] };
-      terms.set(term, entry);
-      created.push(entry);
+    const entry = terms.get(term);
+    if (entry !== undefined) {
+      touched.set(term, entry);
     }
-    touched.set(term, entry);
     return entry;
+  };
+  return {
+    entryOf: (term) => listedEntry(term) ?? existingTermEntry(terms, term),
+    addSurface: (term, surfaceId) => {
+      const listed = listedEntry(term);
+      if (listed !== undefined) {
+        listed.surfaceIds.push(surfaceId);
+        return;
+      }
+      const entry: TermEntry = { term, docNums: [], surfaceIds: [surfaceId] };
+      terms.set(term, entry);
+      touched.set(term, entry);
+      created.push(entry);
+    },
   };
 }
 
@@ -373,14 +387,14 @@ function registerSurface(
   state: IndexState<unknown>,
   batch: BatchContext,
   position: number,
-  termEntryOf: TermEntryOf,
+  committing: CommittingTerms,
 ): SurfaceEntry {
   const { surface, term } = newSurfaceAt(batch, position);
   const entry: SurfaceEntry = { id: allocateSurfaceId(state), surface, term, docCount: 0 };
   state.surfaces.set(surface, entry);
   state.surfacesById.set(entry.id, entry);
   if (term !== undefined) {
-    termEntryOf(term).surfaceIds.push(entry.id);
+    committing.addSurface(term, entry.id);
   }
   batch.assignedIds[position] = entry.id;
   return entry;
@@ -390,7 +404,7 @@ function committedSurface(
   state: IndexState<unknown>,
   batch: BatchContext,
   code: number,
-  termEntryOf: TermEntryOf,
+  committing: CommittingTerms,
 ): SurfaceEntry {
   if (code >= 0) {
     return knownSurface(state, code);
@@ -398,7 +412,7 @@ function committedSurface(
   const position = batchPosition(code);
   const assignedId = batch.assignedIds[position];
   return assignedId === undefined
-    ? registerSurface(state, batch, position, termEntryOf)
+    ? registerSurface(state, batch, position, committing)
     : knownSurface(state, assignedId);
 }
 
@@ -413,17 +427,17 @@ function commitRecord<T>(
   record: PreparedRecord<T>,
   docNum: number,
   batch: BatchContext,
-  termEntryOf: TermEntryOf,
+  committing: CommittingTerms,
 ): void {
   const fieldCount = state.config.fields.length;
   const { stream } = record;
   const recordSurfaces = new Set<SurfaceEntry>();
   visitTokenSlots(stream, fieldCount, (slot, code) => {
-    const surface = committedSurface(state, batch, code, termEntryOf);
+    const surface = committedSurface(state, batch, code, committing);
     stream[slot] = surface.id;
     recordSurfaces.add(surface);
     if (surface.term !== undefined) {
-      insertDocNum(termEntryOf(surface.term).docNums, docNum);
+      insertDocNum(committing.entryOf(surface.term).docNums, docNum);
     }
   });
   for (const surface of recordSurfaces) {
@@ -441,10 +455,10 @@ export interface RecordCommit<T> {
 
 export function beginCommit<T>(state: IndexState<T>, batch: BatchContext): RecordCommit<T> {
   const created: TermEntry[] = [];
-  const termEntryOf = committingTermEntries(state.terms, created);
+  const committing = committingTerms(state.terms, created);
   return {
     commit: (record, docNum) => {
-      commitRecord(state, record, docNum, batch, termEntryOf);
+      commitRecord(state, record, docNum, batch, committing);
       state.nextDocNum = Math.max(state.nextDocNum, docNum + 1);
     },
     addCreatedTermsToGramLists: () => {
