@@ -48,7 +48,7 @@ function surfaceTable(state: KeyedState<unknown>): readonly (readonly [string, n
 function termTable(state: KeyedState<unknown>, terms: readonly string[]): readonly unknown[] {
   return terms.map((term) => {
     const entry = state.terms.get(term);
-    return entry === undefined ? [term] : [term, [...entry.postings], entry.surfaceIds];
+    return entry === undefined ? [term] : [term, entry.docNums, entry.surfaceIds];
   });
 }
 
@@ -142,7 +142,7 @@ function stateWithTwoRecords(): KeyedState<unknown> {
 }
 
 describe('commit, retract and prune', () => {
-  test('commits records with ids for new surfaces, postings per term and key path, and field length sums', () => {
+  test('commits records with ids for new surfaces, sorted postings per term, and field length sums', () => {
     const state = stateWithTwoRecords();
 
     expect(surfaceTable(state)).toEqual([
@@ -152,19 +152,7 @@ describe('commit, retract and prune', () => {
       ['the', 3, undefined, 1],
     ]);
     expect([...state.surfacesById.keys()]).toEqual([0, 1, 2, 3]);
-    expect(termTable(state, ['red', 'fox', 'the'])).toEqual([
-      ['red', [[0, 2]], [0, 1]],
-      [
-        'fox',
-        [
-          [0, 1],
-          [1, 1],
-          [2, 1],
-        ],
-        [2],
-      ],
-      ['the'],
-    ]);
+    expect(termTable(state, ['red', 'fox', 'the'])).toEqual([['red', [0], [0, 1]], ['fox', [0, 1], [2]], ['the']]);
     expect(docTable(state)).toEqual([
       [0, 'a', [3, 1, 0, 1, 2, FIELD_BREAK, 3, 2]],
       [1, 'b', [1, 0, 2, FIELD_BREAK]],
@@ -187,26 +175,17 @@ describe('commit, retract and prune', () => {
     expect([...retracted]).toEqual([0, 1, 2, 3]);
     expect(surfaceTable(state)).toEqual([['fox', 2, 'fox', 1]]);
     expect([...state.surfacesById.keys()]).toEqual([2]);
-    expect(termTable(state, ['red', 'fox'])).toEqual([['red'], ['fox', [[2, 1]], [2]]]);
+    expect(termTable(state, ['red', 'fox'])).toEqual([['red'], ['fox', [1], [2]]]);
     expect(state.lengthSums).toEqual([1, 0]);
     expect(state.freeSurfaceIds).toEqual([0, 1, 3]);
   });
 
-  test('retracts the postings of a later record under its own docNum and key path, leaving the others', () => {
+  test('retracts the postings of a later record under its own docNum, leaving the others', () => {
     const state = stateWithTwoRecords();
 
     remove(state, 'b');
 
-    expect(termTable(state, ['fox'])).toEqual([
-      [
-        'fox',
-        [
-          [0, 1],
-          [1, 1],
-        ],
-        [2],
-      ],
-    ]);
+    expect(termTable(state, ['fox'])).toEqual([['fox', [0], [2]]]);
   });
 
   test('updates a record in place, keeping its docNum and the surfaces its new version still uses', () => {
@@ -219,18 +198,7 @@ describe('commit, retract and prune', () => {
       ['fox', 2, 'fox', 2],
       ['blue', 4, 'blue', 1],
     ]);
-    expect(termTable(state, ['red', 'fox', 'blue'])).toEqual([
-      ['red'],
-      [
-        'fox',
-        [
-          [2, 1],
-          [0, 1],
-        ],
-        [2],
-      ],
-      ['blue', [[1, 1]], [4]],
-    ]);
+    expect(termTable(state, ['red', 'fox', 'blue'])).toEqual([['red'], ['fox', [0, 1], [2]], ['blue', [0], [4]]]);
     expect(docTable(state)).toEqual([
       [0, 'a', [1, 1, 2, FIELD_BREAK, 4]],
       [1, 'b', [1, 0, 2, FIELD_BREAK]],
@@ -430,6 +398,14 @@ describe('invariant violations', () => {
       },
     ],
     ['a retract of a docNum that is not indexed', (state: KeyedState<unknown>) => retractRecord(state, 7)],
+    [
+      'a retract of a record its term postings do not list',
+      (state: KeyedState<unknown>) => {
+        addAll(state, [{ id: 'a', title: 'fox' }]);
+        state.terms.get('fox')?.docNums.pop();
+        remove(state, 'a');
+      },
+    ],
     [
       'a prune of a surface its term does not list',
       (state: KeyedState<unknown>) => {

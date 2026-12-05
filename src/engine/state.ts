@@ -20,7 +20,7 @@ export interface StateConfig {
 
 export interface TermEntry {
   readonly term: string;
-  readonly postings: Map<number, number>;
+  readonly docNums: number[];
   readonly surfaceIds: number[];
 }
 
@@ -96,22 +96,31 @@ export function batchPosition(code: number): number {
   return FIRST_BATCH_CODE - code;
 }
 
-function visitTokenSlots(
-  stream: Int32Array,
-  fieldCount: number,
-  visit: (slot: number, code: number, fieldIndex: number) => void,
-): void {
-  let fieldIndex = 0;
-  for (const [slot, code] of stream.entries()) {
-    if (slot < fieldCount || code === VALUE_BREAK) {
-      continue;
-    }
-    if (code === FIELD_BREAK) {
-      fieldIndex += 1;
-    } else {
-      visit(slot, code, fieldIndex);
+function visitTokenSlots(stream: Int32Array, fieldCount: number, visit: (slot: number, code: number) => void): void {
+  for (let slot = fieldCount; slot < stream.length; slot += 1) {
+    const code = stream[slot];
+    if (code !== undefined && code !== VALUE_BREAK && code !== FIELD_BREAK) {
+      visit(slot, code);
     }
   }
+}
+
+export function fieldFrequencies(
+  stream: Int32Array,
+  fieldCount: number,
+  surfaceIds: ReadonlySet<number>,
+): readonly number[] {
+  const frequencies = new Array<number>(fieldCount).fill(0);
+  let fieldIndex = 0;
+  for (let slot = fieldCount; slot < stream.length; slot += 1) {
+    const code = stream[slot];
+    if (code === FIELD_BREAK) {
+      fieldIndex += 1;
+    } else if (code !== undefined && surfaceIds.has(code)) {
+      frequencies[fieldIndex] = (frequencies[fieldIndex] ?? 0) + 1;
+    }
+  }
+  return frequencies;
 }
 
 export function newSurfaceAt(batch: BatchContext, position: number): NewSurface {
@@ -167,6 +176,33 @@ function countBefore<E>(items: readonly E[], isBefore: (item: E) => boolean): nu
     }
   }
   return low;
+}
+
+function docNumPosition(docNums: readonly number[], docNum: number): number {
+  const last = docNums.at(-1);
+  if (last === undefined || last < docNum) {
+    return docNums.length;
+  }
+  return countBefore(docNums, (listed) => listed < docNum);
+}
+
+export function holdsDocNum(docNums: readonly number[], docNum: number): boolean {
+  return docNums[docNumPosition(docNums, docNum)] === docNum;
+}
+
+function insertDocNum(docNums: number[], docNum: number): void {
+  const position = docNumPosition(docNums, docNum);
+  if (docNums[position] !== docNum) {
+    docNums.splice(position, 0, docNum);
+  }
+}
+
+function removeDocNum(docNums: number[], docNum: number): void {
+  const position = docNumPosition(docNums, docNum);
+  if (docNums[position] !== docNum) {
+    throw invariantViolation('a retracted record is missing from the postings of its term');
+  }
+  docNums.splice(position, 1);
 }
 
 function mergeByRank(listed: readonly TermEntry[], added: readonly TermEntry[]): TermEntry[] {
@@ -296,7 +332,7 @@ function committingTermEntries(terms: RadixTree<TermEntry>, created: TermEntry[]
     }
     let entry = terms.get(term);
     if (entry === undefined) {
-      entry = { term, postings: new Map(), surfaceIds: [] };
+      entry = { term, docNums: [], surfaceIds: [] };
       terms.set(term, entry);
       created.push(entry);
     }
@@ -375,14 +411,12 @@ function commitRecord<T>(
   const fieldCount = state.config.fields.length;
   const { stream } = record;
   const recordSurfaces = new Set<SurfaceEntry>();
-  visitTokenSlots(stream, fieldCount, (slot, code, fieldIndex) => {
+  visitTokenSlots(stream, fieldCount, (slot, code) => {
     const surface = committedSurface(state, batch, code, termEntryOf);
     stream[slot] = surface.id;
     recordSurfaces.add(surface);
     if (surface.term !== undefined) {
-      const { postings } = termEntryOf(surface.term);
-      const key = docNum * fieldCount + fieldIndex;
-      postings.set(key, (postings.get(key) ?? 0) + 1);
+      insertDocNum(termEntryOf(surface.term).docNums, docNum);
     }
   });
   for (const surface of recordSurfaces) {
@@ -446,17 +480,20 @@ export function retractRecord<T>(state: IndexState<T>, docNum: number): Readonly
   if (doc === undefined) {
     throw invariantViolation('a retracted docNum is not indexed');
   }
-  const fieldCount = state.config.fields.length;
   const retracted = new Set<number>();
-  visitTokenSlots(doc.stream, fieldCount, (_, surfaceId, fieldIndex) => {
-    const { term } = knownSurface(state, surfaceId);
+  visitTokenSlots(doc.stream, state.config.fields.length, (_, surfaceId) => {
     retracted.add(surfaceId);
-    if (term !== undefined) {
-      existingTermEntry(state.terms, term).postings.delete(docNum * fieldCount + fieldIndex);
-    }
   });
+  const retractedTerms = new Set<string>();
   for (const surfaceId of retracted) {
-    knownSurface(state, surfaceId).docCount -= 1;
+    const surface = knownSurface(state, surfaceId);
+    surface.docCount -= 1;
+    if (surface.term !== undefined) {
+      retractedTerms.add(surface.term);
+    }
+  }
+  for (const term of retractedTerms) {
+    removeDocNum(existingTermEntry(state.terms, term).docNums, docNum);
   }
   addFieldLengths(state.lengthSums, doc.stream, -1);
   return retracted;

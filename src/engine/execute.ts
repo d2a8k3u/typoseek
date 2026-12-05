@@ -17,6 +17,8 @@ import { selectPage } from '../core/top-k';
 import { processSurface } from './prepare';
 import {
   averageFieldLength,
+  fieldFrequencies,
+  holdsDocNum,
   indexedDoc,
   knownSurface,
   valueRuns,
@@ -84,17 +86,14 @@ interface SearchContext<T> {
 interface MatchedTerm {
   readonly entry: TermEntry;
   readonly kept: ReadonlySet<number> | undefined;
+  readonly surfaceIds: ReadonlySet<number>;
 }
 
 interface TermMatch extends MatchedTerm {
   readonly expansion: Expansion<TermEntry>;
 }
 
-interface PhraseTerm extends MatchedTerm {
-  readonly qualifying: ReadonlySet<number>;
-}
-
-type PhrasePosition = PhraseTerm | undefined;
+type PhrasePosition = MatchedTerm | undefined;
 
 interface ClauseHit {
   readonly typoCost: number;
@@ -244,34 +243,29 @@ function expandClause<T>(context: SearchContext<T>, clause: TermClause): readonl
     maxExpansions: state.config.limits.maxExpansions,
   });
   if (options.fold) {
-    return expansions.map((expansion) => ({ expansion, entry: expansion.value, kept: undefined }));
+    return expansions.map((expansion) => ({
+      expansion,
+      entry: expansion.value,
+      kept: undefined,
+      surfaceIds: new Set(expansion.value.surfaceIds),
+    }));
   }
   const querySurface = composed(clause.surface);
   return expansions.flatMap((expansion) => {
     const matchesUnderKind = SURFACE_MATCHES_UNDER_KIND[expansion.kind];
     const kept = keptSurfaces(state, expansion.value, (surface) => matchesUnderKind(querySurface, surface, maxEdits));
-    return kept.size === 0 ? [] : [{ expansion, entry: expansion.value, kept }];
+    return kept.size === 0 ? [] : [{ expansion, entry: expansion.value, kept, surfaceIds: kept }];
   });
 }
 
-function postedDocNums(entry: TermEntry, fieldCount: number): ReadonlySet<number> {
-  const docNums = new Set<number>();
-  for (const key of entry.postings.keys()) {
-    docNums.add(Math.floor(key / fieldCount));
-  }
-  return docNums;
-}
-
 function docNumsHolding<T>(context: SearchContext<T>, matched: MatchedTerm): readonly number[] {
-  const fieldCount = context.fields.length;
-  const docNums = [...postedDocNums(matched.entry, fieldCount)];
-  const { kept } = matched;
+  const { entry, kept } = matched;
   if (kept === undefined) {
-    return docNums;
+    return entry.docNums;
   }
-  return docNums.filter((docNum) =>
+  return entry.docNums.filter((docNum) =>
     indexedDoc(context.state, docNum)
-      .stream.subarray(fieldCount)
+      .stream.subarray(context.fields.length)
       .some((surfaceId) => kept.has(surfaceId)),
   );
 }
@@ -285,38 +279,16 @@ function fieldWeight<T>(context: SearchContext<T>, stream: Int32Array, fieldInde
   return weightedFieldFrequency(tf, fieldLength, scale.averageLength, scale.weight);
 }
 
-function postedWeightedFrequency<T>(
-  context: SearchContext<T>,
-  docNum: number,
-  stream: Int32Array,
-  entry: TermEntry,
-): number {
+function weightedFrequency<T>(context: SearchContext<T>, docNum: number, matched: MatchedTerm): number {
+  const { stream } = indexedDoc(context.state, docNum);
+  const frequencies = fieldFrequencies(stream, context.fields.length, matched.surfaceIds);
   let weighted = 0;
-  for (const fieldIndex of context.fields.keys()) {
-    const tf = entry.postings.get(docNum * context.fields.length + fieldIndex);
-    if (tf !== undefined) {
-      weighted += fieldWeight(context, stream, fieldIndex, tf);
-    }
-  }
-  return weighted;
-}
-
-function keptWeightedFrequency<T>(context: SearchContext<T>, stream: Int32Array, kept: ReadonlySet<number>): number {
-  let weighted = 0;
-  for (const { fieldIndex, slots } of valueRuns(stream, context.fields)) {
-    const tf = slots.filter((surfaceId) => kept.has(surfaceId)).length;
+  for (const [fieldIndex, tf] of frequencies.entries()) {
     if (tf > 0) {
       weighted += fieldWeight(context, stream, fieldIndex, tf);
     }
   }
   return weighted;
-}
-
-function weightedFrequency<T>(context: SearchContext<T>, docNum: number, matched: MatchedTerm): number {
-  const { stream } = indexedDoc(context.state, docNum);
-  return matched.kept === undefined
-    ? postedWeightedFrequency(context, docNum, stream, matched.entry)
-    : keptWeightedFrequency(context, stream, matched.kept);
 }
 
 function compareTermHits(a: TermHit, b: TermHit): number {
@@ -363,22 +335,13 @@ function phrasePositions<T>(context: SearchContext<T>, phrase: PhraseClause): re
     if (match === undefined) {
       return undefined;
     }
-    positions.push({ entry: match.entry, kept: match.kept, qualifying: match.kept ?? new Set(match.entry.surfaceIds) });
+    positions.push(match);
   }
   return positions;
 }
 
-function hasPosting(entry: TermEntry, docNum: number, fieldCount: number): boolean {
-  for (let fieldIndex = 0; fieldIndex < fieldCount; fieldIndex += 1) {
-    if (entry.postings.has(docNum * fieldCount + fieldIndex)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 function qualifies(position: PhrasePosition, surfaceId: number): boolean {
-  return position === undefined || position.qualifying.has(surfaceId);
+  return position === undefined || position.surfaceIds.has(surfaceId);
 }
 
 function holdsSequence(
@@ -397,17 +360,17 @@ function holdsSequence(
   return false;
 }
 
-function isPhraseTerm(position: PhrasePosition): position is PhraseTerm {
+function isPhraseTerm(position: PhrasePosition): position is MatchedTerm {
   return position !== undefined;
 }
 
 function phraseDocNums<T>(context: SearchContext<T>, positions: readonly PhrasePosition[]): readonly number[] {
   const { state, fields } = context;
   const terms = positions.filter(isPhraseTerm);
-  const rarest = terms.reduce((rarer, term) => (term.entry.postings.size < rarer.entry.postings.size ? term : rarer));
-  return [...postedDocNums(rarest.entry, fields.length)].filter(
+  const rarest = terms.reduce((rarer, term) => (term.entry.docNums.length < rarer.entry.docNums.length ? term : rarer));
+  return rarest.entry.docNums.filter(
     (docNum) =>
-      terms.every((term) => hasPosting(term.entry, docNum, fields.length)) &&
+      terms.every((term) => holdsDocNum(term.entry.docNums, docNum)) &&
       holdsSequence(indexedDoc(state, docNum).stream, fields, positions),
   );
 }
