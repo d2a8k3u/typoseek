@@ -1,5 +1,15 @@
 # typoseek
 
+## 1.1.0
+
+### Minor Changes
+
+- `typoseek/serialize` exports `TyposeekError`, `isTyposeekError` and `ErrorCode`, so code that only loads snapshots can check what `loadIndex` throws without importing `typoseek`.
+
+### Patch Changes
+
+- An `equals` or `range` filter stops reading values at its key once one matches, and `sortBy` reads only the first value. On 100,000 records whose key holds a 100 item array, a query that matches every record takes about 32 ms instead of 160 ms with an `equals` filter that matches the first element, and the same with `sortBy` on that key. A `range` filter on a number saves about 1 ms on such a query.
+
 ## 1.0.1
 
 ### Patch Changes
