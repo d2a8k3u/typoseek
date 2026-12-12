@@ -1,3 +1,4 @@
+export { TyposeekError, isTyposeekError, type ErrorCode } from './core/errors';
 export { loadIndex } from './serialize/load';
 export type {
   AbortSignalLike,

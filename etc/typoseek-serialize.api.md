@@ -16,6 +16,9 @@ export interface AsyncAddOptions {
 }
 
 // @public
+export type ErrorCode = 'INVALID_OPTION' | 'INVALID_RECORD' | 'INVALID_ID' | 'DUPLICATE_ID' | 'UNKNOWN_ID' | 'QUERY_TOO_LONG' | 'TOO_MANY_TERMS' | 'INVALID_TOKEN_SPAN' | 'INVALID_PIPELINE_OUTPUT' | 'INDEX_BUSY' | 'ABORTED' | 'INVALID_SERIALIZED_INDEX' | 'UNSUPPORTED_VERSION' | 'SERIALIZED_INDEX_TOO_LARGE' | 'SEGMENTER_UNAVAILABLE';
+
+// @public
 export interface FieldMatch {
     readonly key: string;
     readonly ranges: readonly Range[];
@@ -40,6 +43,9 @@ export interface IndexHit<T> {
     readonly item: T;
     readonly matches: readonly FieldMatch[];
 }
+
+// @public
+export function isTyposeekError(value: unknown): value is TyposeekError;
 
 // @public
 export type KeyPath<T, Leaf, Depth extends readonly unknown[] = []> = Depth['length'] extends 5 ? never : T extends object ? { [K in keyof T]-?: K extends string ? NonNullable<T[K]> extends (infer Value) ? Value extends Leaf ? K : Value extends readonly (infer Element)[] ? KeyPath<{ readonly [Key in K]: Element; }, Leaf, Depth> : `${K}.${KeyPath<Value, Leaf, [...Depth, unknown]>}` : never : never; }[keyof T] : never;
@@ -144,6 +150,17 @@ export type Tokenizer = (text: string) => Iterable<TokenSpan>;
 export interface TokenSpan {
     readonly end: number;
     readonly start: number;
+}
+
+// @public
+export class TyposeekError extends Error {
+    constructor(code: ErrorCode, message: string, details?: {
+        readonly recordIndex?: number;
+        readonly cause?: unknown;
+    });
+    readonly code: ErrorCode;
+    readonly name = "TyposeekError";
+    readonly recordIndex: number | undefined;
 }
 
 // @public

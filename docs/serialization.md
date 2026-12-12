@@ -60,7 +60,7 @@ TOO_MANY_TERMS
 
 `loadIndex` needs the tokenizer, normalizer and stemmer the index was built with, because functions are not serialized. A different tokenizer is detected when the stored streams no longer match the record text. A different normalizer or stemmer is not detected, and searches then return wrong results without an error. Stop words and limits travel in the snapshot, so you do not pass them.
 
-`loadIndex` validates structure, ids, key paths, query limits, stop terms and every stream against its record's text, and rejects with `INVALID_SERIALIZED_INDEX`, `UNSUPPORTED_VERSION` or `SERIALIZED_INDEX_TOO_LARGE`. Stored terms are taken as they are, so load snapshots you wrote, or lower `loadLimits` for anything else.
+`loadIndex` validates structure, ids, key paths, query limits, stop terms and every stream against its record's text, and rejects with `INVALID_SERIALIZED_INDEX`, `UNSUPPORTED_VERSION` or `SERIALIZED_INDEX_TOO_LARGE`. `typoseek/serialize` exports `isTyposeekError` too, so a worker that only loads snapshots needs no import from `typoseek` to check these codes. Stored terms are taken as they are, so load snapshots you wrote, or lower `loadLimits` for anything else.
 
 Residual cost for untrusted input: `filter` and `sortBy` may name keys outside `keys`, which `loadIndex` never walks. A snapshot that came through `structuredClone` can hold a huge sparse array there, and that costs time on each query that filters or sorts by it. Round trip an untrusted cloned snapshot through `JSON.parse(JSON.stringify(snapshot))` before `loadIndex`.
 

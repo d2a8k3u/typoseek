@@ -21,6 +21,7 @@ const RECORDS = [
 ];
 const TYPO_QUERY = 'serch';
 const TYPO_QUERY_HIT_IDS = [1];
+const INVALID_SNAPSHOT = { format: 'not-typoseek' };
 
 const CORE_ENTRY_FILES = ['dist/index.mjs', 'dist/index.cjs'];
 const ENGLISH_STOP_WORDS = ['the', 'of', 'to', 'in', 'is', 'that', 'it', 'with', 'for', 'was'];
@@ -90,6 +91,19 @@ describe('packed typoseek tarball', { timeout: COMMAND_TIMEOUT_MS * 2 }, () => {
     );
     const output = await runFixture(reader, 'load', { snapshot, query: TYPO_QUERY });
     expect(JSON.parse(output)).toEqual(TYPO_QUERY_HIT_IDS);
+  });
+
+  test.for([
+    { condition: 'import', script: 'esm.mjs' },
+    { condition: 'require', script: 'cjs.cjs' },
+  ])('rejects a snapshot through $condition with the TyposeekError both entry points export', async ({ script }) => {
+    const output = await runFixture(script, 'rejectLoad', { snapshot: INVALID_SNAPSHOT });
+    expect(JSON.parse(output)).toEqual({
+      code: 'INVALID_SERIALIZED_INDEX',
+      guarded: true,
+      serializeClass: true,
+      coreClass: true,
+    });
   });
 
   test('compiles a TypeScript consumer under module node16', async () => {
