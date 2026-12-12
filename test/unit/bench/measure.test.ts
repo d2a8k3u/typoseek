@@ -1,5 +1,33 @@
-import { describe, expect, test } from 'vitest';
-import { median, nearestRank, slicePhase } from '../../../bench/measure.ts';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
+import { describe, expect, test, vi } from 'vitest';
+import { collectGarbage, median, nearestRank, slicePhase } from '../../../bench/measure.ts';
+
+const BUFFER_COUNT = 1_000;
+const BUFFER_BYTES = 10_000;
+
+function bytesHeldByNewBuffers(): number {
+  const buffers = Array.from({ length: BUFFER_COUNT }, () => new Uint8Array(BUFFER_BYTES));
+  collectGarbage();
+  return buffers.length * BUFFER_BYTES;
+}
+
+describe('collectGarbage', () => {
+  test('no longer counts the array buffers of a dropped build once it returns', () => {
+    setFlagsFromString('--expose-gc');
+    vi.stubGlobal('gc', runInNewContext('gc'));
+    try {
+      collectGarbage();
+      const before = process.memoryUsage().arrayBuffers;
+      const droppedBytes = bytesHeldByNewBuffers();
+      collectGarbage();
+
+      expect(process.memoryUsage().arrayBuffers - before).toBeLessThan(droppedBytes / 100);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe('nearestRank', () => {
   test.each([
