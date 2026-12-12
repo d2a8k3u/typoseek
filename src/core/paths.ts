@@ -39,50 +39,56 @@ type ArrayLengthCharge = (arrayLength: number) => void;
 
 const CHARGE_NOTHING: ArrayLengthCharge = () => undefined;
 
-function collectLeaves<Leaf>(
+function walkLeavesUntil(
   record: unknown,
   segments: readonly string[],
-  toLeaf: (value: unknown) => Leaf | undefined,
-  chargeArrayLength: ArrayLengthCharge,
-): readonly Leaf[] {
-  const leaves: Leaf[] = [];
-  const visitedArrays = new Set<readonly unknown[]>();
-  const cursors: ArrayCursor[] = [];
-  const visit = (value: unknown, depth: number): void => {
+  stopsAt: (leaf: unknown) => boolean,
+  chargeArrayLength: ArrayLengthCharge = CHARGE_NOTHING,
+): boolean {
+  let visitedArrays: Set<readonly unknown[]> | undefined;
+  let cursors: ArrayCursor[] | undefined;
+  const visit = (value: unknown, depth: number): boolean => {
     let current = value;
     let level = depth;
     for (let segment = segments[level]; segment !== undefined && !isArray(current); segment = segments[level]) {
       if (!isObjectRecord(current) || !Object.hasOwn(current, segment)) {
-        return;
+        return false;
       }
       current = current[segment];
       level += 1;
     }
     if (!isArray(current)) {
-      const leaf = toLeaf(current);
-      if (leaf !== undefined) {
-        leaves.push(leaf);
-      }
-    } else if (!visitedArrays.has(current)) {
+      return stopsAt(current);
+    }
+    visitedArrays ??= new Set();
+    cursors ??= [];
+    if (!visitedArrays.has(current)) {
       visitedArrays.add(current);
       const { length } = current;
       chargeArrayLength(length);
       cursors.push({ array: current, length, depth: level, nextIndex: 0 });
     }
+    return false;
   };
-  visit(record, 0);
-  for (let cursor = cursors.at(-1); cursor !== undefined; cursor = cursors.at(-1)) {
+  if (visit(record, 0)) {
+    return true;
+  }
+  const stack = cursors;
+  if (stack === undefined) {
+    return false;
+  }
+  for (let cursor = stack.at(-1); cursor !== undefined; cursor = stack.at(-1)) {
     const index = cursor.nextIndex;
     if (index >= cursor.length) {
-      cursors.pop();
+      stack.pop();
     } else {
       cursor.nextIndex = index + 1;
-      if (Object.hasOwn(cursor.array, index)) {
-        visit(cursor.array[index], cursor.depth);
+      if (Object.hasOwn(cursor.array, index) && visit(cursor.array[index], cursor.depth)) {
+        return true;
       }
     }
   }
-  return leaves;
+  return false;
 }
 
 function toText(value: unknown): string | undefined {
@@ -92,16 +98,25 @@ function toText(value: unknown): string | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? String(value) : undefined;
 }
 
-export function resolveText(record: unknown, segments: readonly string[]): readonly string[] {
-  return collectLeaves(record, segments, toText, CHARGE_NOTHING);
-}
-
-export function resolveMeteredText(
+export function resolveText(
   record: unknown,
   segments: readonly string[],
-  chargeArrayLength: ArrayLengthCharge,
+  chargeArrayLength?: ArrayLengthCharge,
 ): readonly string[] {
-  return collectLeaves(record, segments, toText, chargeArrayLength);
+  const texts: string[] = [];
+  walkLeavesUntil(
+    record,
+    segments,
+    (leaf) => {
+      const text = toText(leaf);
+      if (text !== undefined) {
+        texts.push(text);
+      }
+      return false;
+    },
+    chargeArrayLength,
+  );
+  return texts;
 }
 
 export type ComparableValue = string | number | boolean | null | { readonly dateMs: number };
@@ -129,6 +144,22 @@ export function toComparableValue(value: unknown): ComparableValue | undefined {
   return Number.isFinite(dateMs) ? { dateMs } : undefined;
 }
 
-export function resolveValues(record: unknown, segments: readonly string[]): readonly ComparableValue[] {
-  return collectLeaves(record, segments, toComparableValue, CHARGE_NOTHING);
+export function someValue(
+  record: unknown,
+  segments: readonly string[],
+  predicate: (value: ComparableValue) => boolean,
+): boolean {
+  return walkLeavesUntil(record, segments, (leaf) => {
+    const value = toComparableValue(leaf);
+    return value !== undefined && predicate(value);
+  });
+}
+
+export function firstValue(record: unknown, segments: readonly string[]): ComparableValue | undefined {
+  let first: ComparableValue | undefined;
+  someValue(record, segments, (value) => {
+    first = value;
+    return true;
+  });
+  return first;
 }
