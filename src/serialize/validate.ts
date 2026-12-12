@@ -7,7 +7,7 @@ import {
   type PipelineHooks,
   type ResolvedField,
 } from '../core/options';
-import { isArray, isObjectRecord, resolveMeteredText } from '../core/paths';
+import { isArray, isObjectRecord, resolveText } from '../core/paths';
 import { isIterableObject, validateSpans } from '../core/tokenize';
 import { createPipeline, isValidId } from '../engine/prepare';
 import {
@@ -325,7 +325,7 @@ function meteredText(tokenize: Tokenizer, maxTextLength: number): MeteredText {
     checkCount(charged, maxTextLength, 'array and text lengths', 'maxTextLength');
   };
   return {
-    resolve: (item, segments) => resolveMeteredText(item, segments, charge),
+    resolve: (item, segments) => resolveText(item, segments, charge),
     tokenize: (text) => {
       charge(text.length);
       return tokenize(text);

@@ -1,12 +1,27 @@
 import { readFileSync } from 'node:fs';
-import { createIndex } from 'typoseek';
-import { loadIndex } from 'typoseek/serialize';
+import { TyposeekError as CoreTyposeekError, createIndex } from 'typoseek';
+import { isTyposeekError, loadIndex, TyposeekError } from 'typoseek/serialize';
 
 const commands = {
   search: ({ options, records, query }) => hitIds(indexOf(options, records).search(query)),
   serialize: ({ options, records }) => indexOf(options, records).toJSON(),
   load: ({ snapshot, query }) => hitIds(loadIndex(snapshot).search(query)),
+  rejectLoad: ({ snapshot }) => loadRejection(snapshot),
 };
+
+function loadRejection(snapshot) {
+  try {
+    loadIndex(snapshot);
+  } catch (error) {
+    return {
+      code: error.code,
+      guarded: isTyposeekError(error),
+      serializeClass: error instanceof TyposeekError,
+      coreClass: error instanceof CoreTyposeekError,
+    };
+  }
+  throw new Error('loadIndex accepted the snapshot');
+}
 
 function indexOf(options, records) {
   const index = createIndex(options);

@@ -2,10 +2,11 @@ import type { Filter, RangeBounds, SortBy } from '../types';
 import { TyposeekError } from './errors';
 import { rejectUnknownOptions, type OptionKeys } from './option-keys';
 import {
+  firstValue,
   isObjectRecord,
   KEY_PATH_RULE,
   parseKeyPath,
-  resolveValues,
+  someValue,
   toComparableValue,
   type ComparableValue,
 } from './paths';
@@ -97,14 +98,14 @@ function isEqualsValue(value: unknown): value is EqualsValue {
 
 function compileRangePredicate(segments: readonly string[], range: NumericRange): (item: unknown) => boolean {
   return (item) =>
-    resolveValues(item, segments).some((value) => {
+    someValue(item, segments, (value) => {
       const numeric = toNumber(value);
       return numeric !== undefined && isInside(numeric, range);
     });
 }
 
 function compileEqualsPredicate(segments: readonly string[], equals: EqualsValue): (item: unknown) => boolean {
-  return (item) => resolveValues(item, segments).some((value) => value === equals);
+  return (item) => someValue(item, segments, (value) => value === equals);
 }
 
 function compileKeyFilter(spec: unknown, option: string): (item: unknown) => boolean {
@@ -221,7 +222,7 @@ export function compileSort<T>(sortBy: SortBy<T> | undefined): CompiledSort<T> |
   const segments = keySegments(spec.key, 'sortBy.key');
   const sign = directionSign(spec.direction);
   return Object.freeze({
-    keyOf: (item: T) => toSortKey(resolveValues(item, segments)[0]),
+    keyOf: (item: T) => toSortKey(firstValue(item, segments)),
     compare: (a: SortKey, b: SortKey) => {
       if (a.kind === 'missing' || b.kind === 'missing') {
         return Number(a.kind === 'missing') - Number(b.kind === 'missing');

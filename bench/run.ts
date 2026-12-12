@@ -4,7 +4,7 @@ import { Bench } from 'tinybench';
 import { createIndex, isTyposeekError } from 'typoseek';
 import { ADAPTERS, type LibraryAdapter, type Searcher } from './adapters.ts';
 import { generateDataset, type BenchRecord } from './dataset.ts';
-import { median, nearestRank, slicePhase, type SlicePhase } from './measure.ts';
+import { collectGarbage, median, nearestRank, slicePhase, type SlicePhase } from './measure.ts';
 import { generateQueries, type BenchQuery } from './queries.ts';
 import { itemAt } from './random.ts';
 
@@ -56,14 +56,6 @@ interface LibraryResult {
 }
 
 type SliceGaps = Readonly<Record<SlicePhase, number>>;
-
-function collectGarbage(): void {
-  const { gc } = globalThis;
-  if (gc === undefined) {
-    throw new Error('run the benchmark with node --expose-gc');
-  }
-  gc();
-}
 
 function installedVersion(packageName: string): string {
   const manifest =

@@ -161,3 +161,22 @@ describe('compileSort', () => {
     expect(() => compileSort(sortBy as SortBy<Item>)).toThrow(invalidOption(option));
   });
 });
+
+test.each<[string, (item: Item) => unknown, unknown]>([
+  ['an equals filter', (item) => compileFilter<Item>({ key: 'values', equals: 5 })?.(item), true],
+  ['a range filter', (item) => compileFilter<Item>({ key: 'values', range: { gte: 5 } })?.(item), true],
+  ['sortBy', (item) => compileSort<Item>({ key: 'values' })?.keyOf(item), { kind: 'number', value: 5 }],
+])('%s reads no value after the first one that decides', (_label, decide, decision) => {
+  let laterReads = 0;
+  const values: (string | number)[] = [5];
+  Object.defineProperty(values, 1, {
+    enumerable: true,
+    get: () => {
+      laterReads += 1;
+      return 6;
+    },
+  });
+
+  expect(decide({ id: 'counted', values })).toEqual(decision);
+  expect(laterReads).toBe(0);
+});

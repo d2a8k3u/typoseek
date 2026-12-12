@@ -24,6 +24,7 @@ Every export, by entry point.
 
 - `loadIndex`: restores a `SearchIndex<T>` from a snapshot; `loadIndex<Book>(data)` gives `SearchIndex<Book>`, without a type argument it gives `SearchIndex<object>`.
 - `LoadOptions`, `LoadLimits`: its options.
+- `TyposeekError`, `isTyposeekError`, `ErrorCode`: the same error class, type guard and code union as in `typoseek`, so you can check what `loadIndex` throws without importing `typoseek`.
 - Types re-exported from `typoseek`: `AbortSignalLike`, `AsyncAddOptions`, `FieldMatch`, `Filter`, `Id`, `IndexHit`, `KeyPath`, `Limits`, `Normalizer`, `PipelineFunctions`, `Range`, `RangeBounds`, `SearchIndex`, `SearchOptions`, `SearchResponse`, `SerializedIndex`, `SortBy`, `Stemmer`, `TokenSpan`, `Tokenizer`, `TypoTolerance`, `ValuePath`.
 
 ## `typoseek/segmenter`

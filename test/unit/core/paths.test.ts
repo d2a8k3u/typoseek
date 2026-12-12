@@ -1,6 +1,6 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, test } from 'vitest';
-import { parseKeyPath, resolveMeteredText, resolveText, resolveValues } from '../../../src/core/paths.ts';
+import { firstValue, parseKeyPath, resolveText, someValue, type ComparableValue } from '../../../src/core/paths.ts';
 
 describe('parseKeyPath', () => {
   test.each([
@@ -54,10 +54,34 @@ describe('resolveText', () => {
 
     expect(resolveText({ tags: cyclic }, ['tags'])).toEqual(['before', 'after']);
   });
+
+  test('yields nothing for a hole, even when the array prototype carries that index', () => {
+    const tags: unknown[] = [];
+    tags[0] = 'red';
+    tags[2] = 'green';
+    Object.setPrototypeOf(tags, Object.assign(Object.create(Array.prototype) as object, { 1: 'inherited' }));
+
+    expect(resolveText({ tags }, ['tags'])).toEqual(['red', 'green']);
+  });
+
+  test('charges each array length, holes included, once per array and nothing for an array already visited', () => {
+    const inner: unknown[] = ['b'];
+    inner[2] = 'c';
+    const outer: unknown[] = ['a', inner];
+    outer.push(outer, inner);
+    const charges: number[] = [];
+
+    const texts = resolveText({ tags: outer }, ['tags'], (arrayLength) => {
+      charges.push(arrayLength);
+    });
+
+    expect(texts).toEqual(['a', 'b', 'c']);
+    expect(charges).toEqual([4, 3]);
+  });
 });
 
-describe('resolveValues', () => {
-  test('keeps strings, finite numbers, booleans, null and valid Dates from any realm, and nothing else', () => {
+describe('someValue', () => {
+  test('tests strings, finite numbers, booleans, null and valid Dates from any realm, and nothing else', () => {
     const leaves = [
       's',
       2,
@@ -73,41 +97,23 @@ describe('resolveValues', () => {
       undefined,
     ];
 
-    expect(resolveValues({ leaves }, ['leaves'])).toEqual(['s', 2, false, null, { dateMs: 5 }, { dateMs: 9 }]);
-  });
+    const tested: ComparableValue[] = [];
 
-  test('yields no value for an object that only claims to be a Date through Symbol.toStringTag', () => {
-    expect(resolveValues({ at: { [Symbol.toStringTag]: 'Date' } }, ['at'])).toEqual([]);
-  });
-});
-
-describe('array holes', () => {
-  test.each([
-    ['resolveText', resolveText],
-    ['resolveValues', resolveValues],
-  ])('%s yields nothing for a hole, even when the array prototype carries that index', (_label, resolve) => {
-    const tags: unknown[] = [];
-    tags[0] = 'red';
-    tags[2] = 'green';
-    Object.setPrototypeOf(tags, Object.assign(Object.create(Array.prototype) as object, { 1: 'inherited' }));
-
-    expect(resolve({ tags }, ['tags'])).toEqual(['red', 'green']);
-  });
-});
-
-describe('resolveMeteredText', () => {
-  test('charges each array length, holes included, once per array and nothing for an array already visited', () => {
-    const inner: unknown[] = ['b'];
-    inner[2] = 'c';
-    const outer: unknown[] = ['a', inner];
-    outer.push(outer, inner);
-    const charges: number[] = [];
-
-    const texts = resolveMeteredText({ tags: outer }, ['tags'], (arrayLength) => {
-      charges.push(arrayLength);
+    someValue({ leaves }, ['leaves'], (value) => {
+      tested.push(value);
+      return false;
     });
 
-    expect(texts).toEqual(['a', 'b', 'c']);
-    expect(charges).toEqual([4, 3]);
+    expect(tested).toEqual(['s', 2, false, null, { dateMs: 5 }, { dateMs: 9 }]);
+  });
+});
+
+describe('firstValue', () => {
+  test('is the first value depth first, skipping leaves that have none, with null as a value', () => {
+    expect(firstValue({ values: [Number.NaN, { at: 1 }, [null, 2], 3] }, ['values'])).toBeNull();
+  });
+
+  test('is undefined for an object that only claims to be a Date through Symbol.toStringTag', () => {
+    expect(firstValue({ at: { [Symbol.toStringTag]: 'Date' } }, ['at'])).toBeUndefined();
   });
 });
