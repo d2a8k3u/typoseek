@@ -1,17 +1,17 @@
 {
-  "measuredAt": "2026-12-05T10:58:53.333Z",
+  "measuredAt": "2026-12-12T04:47:32.613Z",
   "command": "npm run bench",
   "machine": {
     "cpu": "Apple M4 Pro",
     "logicalCores": 14,
     "memoryBytes": 51539607552,
     "os": "Darwin 27.3.0",
-    "osVersion": "Darwin Kernel Version 27.3.0: Fri Oct 30 02:03:07 PDT 2026; root:xnu-13432.60.57~99/RELEASE_ARM64_T6041",
+    "osVersion": "Darwin Kernel Version 27.3.0: Sat Nov 14 16:58:31 PST 2026; root:xnu-13432.61.2~6/RELEASE_ARM64_T6041",
     "arch": "arm64",
     "node": "v24.20.0"
   },
   "packages": {
-    "typoseek": "1.0.0",
+    "typoseek": "1.0.1",
     "minisearch": "7.2.0",
     "fuse.js": "7.5.0",
     "@orama/orama": "3.1.18",
@@ -72,448 +72,448 @@
     {
       "library": "typoseek",
       "size": 10000,
-      "buildMs": 116.99950000000001,
-      "retainedHeapBytes": 23202824,
+      "buildMs": 111.03891699999997,
+      "retainedHeapBytes": 23205336,
       "retainedArrayBufferBytes": 230860,
       "buildRuns": [
         {
-          "buildMs": 123.666125,
-          "retainedHeapBytes": 23436560,
+          "buildMs": 120.19358300000002,
+          "retainedHeapBytes": 23434864,
           "retainedArrayBufferBytes": 230860
         },
         {
-          "buildMs": 109.52491699999996,
-          "retainedHeapBytes": 23138344,
+          "buildMs": 105.22666699999996,
+          "retainedHeapBytes": 23152504,
           "retainedArrayBufferBytes": 230860
         },
         {
-          "buildMs": 116.99950000000001,
-          "retainedHeapBytes": 23202824,
+          "buildMs": 111.03891699999997,
+          "retainedHeapBytes": 23205336,
           "retainedArrayBufferBytes": 230860
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 2.7235409999999547,
-        "p95Ms": 6.029708000000028,
-        "meanMs": 3.14019414499999,
-        "maxMs": 7.771458000000052,
+        "p50Ms": 2.609292000000096,
+        "p95Ms": 5.518082999999933,
+        "meanMs": 2.9749129249999964,
+        "maxMs": 7.02637500000003,
         "queriesWithHits": 186
       }
     },
     {
       "library": "MiniSearch",
       "size": 10000,
-      "buildMs": 63.863207999999986,
-      "retainedHeapBytes": 21001904,
+      "buildMs": 62.08766699999978,
+      "retainedHeapBytes": 21001520,
       "retainedArrayBufferBytes": 0,
       "buildRuns": [
         {
-          "buildMs": 67.23016699999994,
-          "retainedHeapBytes": 20956320,
+          "buildMs": 62.08766699999978,
+          "retainedHeapBytes": 20955864,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 63.863207999999986,
-          "retainedHeapBytes": 21012472,
+          "buildMs": 64.00375000000008,
+          "retainedHeapBytes": 21012712,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 62.70670899999982,
-          "retainedHeapBytes": 21001904,
+          "buildMs": 60.32554200000004,
+          "retainedHeapBytes": 21001520,
           "retainedArrayBufferBytes": 0
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 1.0349159999998392,
-        "p95Ms": 2.0679170000000795,
-        "meanMs": 1.1221033150000095,
-        "maxMs": 3.230542000000014,
+        "p50Ms": 1.0073749999999109,
+        "p95Ms": 2.082208000000037,
+        "meanMs": 1.1031429449999972,
+        "maxMs": 3.2422079999998914,
         "queriesWithHits": 173
       }
     },
     {
       "library": "Fuse",
       "size": 10000,
-      "buildMs": 36.37062500000002,
+      "buildMs": 37.39433400000007,
       "retainedHeapBytes": 13719328,
       "retainedArrayBufferBytes": 0,
       "buildRuns": [
         {
-          "buildMs": 36.33004200000005,
-          "retainedHeapBytes": 13679432,
+          "buildMs": 36.56829199999993,
+          "retainedHeapBytes": 13680008,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 36.51108299999987,
+          "buildMs": 37.39433400000007,
           "retainedHeapBytes": 13719328,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 36.37062500000002,
-          "retainedHeapBytes": 13723488,
+          "buildMs": 38.12641600000006,
+          "retainedHeapBytes": 13723248,
           "retainedArrayBufferBytes": 0
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 98.67204200000197,
-        "p95Ms": 148.86408399999982,
-        "meanMs": 101.65034815499999,
-        "maxMs": 183.800792,
+        "p50Ms": 96.91158300000006,
+        "p95Ms": 146.79441700000098,
+        "meanMs": 100.12498582500021,
+        "maxMs": 177.13041599999997,
         "queriesWithHits": 189
       }
     },
     {
       "library": "Orama",
       "size": 10000,
-      "buildMs": 111.89762500000143,
-      "retainedHeapBytes": 37808656,
+      "buildMs": 104.51295799999934,
+      "retainedHeapBytes": 37807800,
       "retainedArrayBufferBytes": 0,
       "buildRuns": [
         {
-          "buildMs": 111.89762500000143,
-          "retainedHeapBytes": 38009760,
+          "buildMs": 104.51295799999934,
+          "retainedHeapBytes": 38010672,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 107.42112500000076,
-          "retainedHeapBytes": 37755584,
+          "buildMs": 101.0800829999971,
+          "retainedHeapBytes": 37755536,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 115.17079199999716,
-          "retainedHeapBytes": 37808656,
+          "buildMs": 107.29125000000204,
+          "retainedHeapBytes": 37807800,
           "retainedArrayBufferBytes": 0
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 14.619040999998106,
-        "p95Ms": 58.8234999999986,
-        "meanMs": 17.073776065000132,
-        "maxMs": 72.19220800000039,
+        "p50Ms": 13.696957999996812,
+        "p95Ms": 55.689792000001034,
+        "meanMs": 15.683563544999997,
+        "maxMs": 70.43037499999991,
         "queriesWithHits": 121
       }
     },
     {
       "library": "FlexSearch",
       "size": 10000,
-      "buildMs": 185.1058750000011,
-      "retainedHeapBytes": 59965656,
+      "buildMs": 175.29583300000013,
+      "retainedHeapBytes": 59961288,
       "retainedArrayBufferBytes": 0,
       "buildRuns": [
         {
-          "buildMs": 185.1058750000011,
-          "retainedHeapBytes": 61006536,
+          "buildMs": 169.6862080000028,
+          "retainedHeapBytes": 60997048,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 183.0449579999986,
-          "retainedHeapBytes": 59859360,
+          "buildMs": 175.29583300000013,
+          "retainedHeapBytes": 59884976,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 196.39400000000023,
-          "retainedHeapBytes": 59965656,
+          "buildMs": 183.56808400000227,
+          "retainedHeapBytes": 59961288,
           "retainedArrayBufferBytes": 0
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 0.005166999999346444,
-        "p95Ms": 0.2452499999999418,
-        "meanMs": 0.0507068949999484,
-        "maxMs": 0.4984580000018468,
+        "p50Ms": 0.004457999999431195,
+        "p95Ms": 0.23170800000298186,
+        "meanMs": 0.04675069500011887,
+        "maxMs": 0.4509589999979653,
         "queriesWithHits": 50
       }
     },
     {
       "library": "fuzzysort",
       "size": 10000,
-      "buildMs": 0.029833999997208593,
+      "buildMs": 0.03583299999809242,
       "retainedHeapBytes": 80888,
       "retainedArrayBufferBytes": 0,
       "buildRuns": [
         {
-          "buildMs": 0.9350000000013097,
-          "retainedHeapBytes": 69096,
+          "buildMs": 0.8783750000002328,
+          "retainedHeapBytes": 65168,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 0.029833999997208593,
-          "retainedHeapBytes": 80888,
+          "buildMs": 0.03583299999809242,
+          "retainedHeapBytes": 81000,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 0.025625000002037268,
+          "buildMs": 0.022291000001132488,
           "retainedHeapBytes": 80888,
           "retainedArrayBufferBytes": 0
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 1.928791000002093,
-        "p95Ms": 4.388666999999259,
-        "meanMs": 2.2022064149998917,
-        "maxMs": 9.640250000000378,
+        "p50Ms": 1.7252499999995052,
+        "p95Ms": 4.083458000000974,
+        "meanMs": 2.0154937349999456,
+        "maxMs": 8.861375000000407,
         "queriesWithHits": 48
       }
     },
     {
       "library": "uFuzzy",
       "size": 10000,
-      "buildMs": 2.8410000000003492,
-      "retainedHeapBytes": 1514840,
+      "buildMs": 2.725666000002093,
+      "retainedHeapBytes": 1506776,
       "retainedArrayBufferBytes": 0,
       "buildRuns": [
         {
-          "buildMs": 8.968250000001717,
-          "retainedHeapBytes": 1514840,
+          "buildMs": 7.346582999998645,
+          "retainedHeapBytes": 1506776,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 2.832249999999476,
-          "retainedHeapBytes": 1476552,
+          "buildMs": 2.7085839999999735,
+          "retainedHeapBytes": 1482272,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 2.8410000000003492,
+          "buildMs": 2.725666000002093,
           "retainedHeapBytes": 1560560,
           "retainedArrayBufferBytes": 0
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 1.7985000000007858,
-        "p95Ms": 7.580957999998645,
-        "meanMs": 2.862630210000152,
-        "maxMs": 22.809540999998717,
+        "p50Ms": 1.700749999999971,
+        "p95Ms": 7.053874999997788,
+        "meanMs": 2.732949170000046,
+        "maxMs": 21.286416999999346,
         "queriesWithHits": 90
       }
     },
     {
       "library": "typoseek",
       "size": 100000,
-      "buildMs": 658.0796670000018,
-      "retainedHeapBytes": 82189848,
-      "retainedArrayBufferBytes": 1062924,
+      "buildMs": 628.7857919999988,
+      "retainedHeapBytes": 82170224,
+      "retainedArrayBufferBytes": 574024,
       "buildRuns": [
         {
-          "buildMs": 712.4742920000026,
-          "retainedHeapBytes": 54211480,
+          "buildMs": 671.8732080000009,
+          "retainedHeapBytes": 54159696,
           "retainedArrayBufferBytes": 2297532
         },
         {
-          "buildMs": 652.7507089999999,
-          "retainedHeapBytes": 82189848,
-          "retainedArrayBufferBytes": 970680
+          "buildMs": 628.7857919999988,
+          "retainedHeapBytes": 82170224,
+          "retainedArrayBufferBytes": 480400
         },
         {
-          "buildMs": 658.0796670000018,
-          "retainedHeapBytes": 82205136,
-          "retainedArrayBufferBytes": 1062924
+          "buildMs": 614.8442080000023,
+          "retainedHeapBytes": 82214280,
+          "retainedArrayBufferBytes": 574024
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 5.8993330000012065,
-        "p95Ms": 12.398957999997947,
-        "meanMs": 6.672627675000002,
-        "maxMs": 22.535875000001397,
+        "p50Ms": 5.5509579999998095,
+        "p95Ms": 11.706916999999521,
+        "meanMs": 6.299511440000003,
+        "maxMs": 21.433500000002823,
         "queriesWithHits": 186
       }
     },
     {
       "library": "MiniSearch",
       "size": 100000,
-      "buildMs": 895.3631669999959,
-      "retainedHeapBytes": 104188904,
+      "buildMs": 823.7833749999991,
+      "retainedHeapBytes": 104185344,
       "retainedArrayBufferBytes": 0,
       "buildRuns": [
         {
-          "buildMs": 901.7231250000041,
-          "retainedHeapBytes": 103840880,
-          "retainedArrayBufferBytes": -1372880
+          "buildMs": 823.7833749999991,
+          "retainedHeapBytes": 104114528,
+          "retainedArrayBufferBytes": -1671672
         },
         {
-          "buildMs": 877.6860000000015,
-          "retainedHeapBytes": 104193632,
+          "buildMs": 840.385709000002,
+          "retainedHeapBytes": 104196304,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 895.3631669999959,
-          "retainedHeapBytes": 104188904,
+          "buildMs": 814.1244999999981,
+          "retainedHeapBytes": 104185344,
           "retainedArrayBufferBytes": 0
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 5.187291000002006,
-        "p95Ms": 28.598916000002646,
-        "meanMs": 9.475279360000098,
-        "maxMs": 56.311625000002095,
+        "p50Ms": 5.090416999999434,
+        "p95Ms": 26.488917000002402,
+        "meanMs": 8.911942920000218,
+        "maxMs": 59.52975000000151,
         "queriesWithHits": 165
       }
     },
     {
       "library": "Fuse",
       "size": 100000,
-      "buildMs": 360.4200419999979,
-      "retainedHeapBytes": 127719344,
+      "buildMs": 342.9961250000051,
+      "retainedHeapBytes": 127719968,
       "retainedArrayBufferBytes": 0,
       "buildRuns": [
         {
-          "buildMs": 379.94195800000307,
-          "retainedHeapBytes": 127687920,
+          "buildMs": 349.7358749999985,
+          "retainedHeapBytes": 127688200,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 360.4200419999979,
-          "retainedHeapBytes": 127719344,
+          "buildMs": 342.9961250000051,
+          "retainedHeapBytes": 127719968,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 357.94408300000214,
-          "retainedHeapBytes": 127719824,
+          "buildMs": 339.1347919999971,
+          "retainedHeapBytes": 127720712,
           "retainedArrayBufferBytes": 0
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 1003.6417080000101,
-        "p95Ms": 1523.815459000005,
-        "meanMs": 1042.212782295,
-        "maxMs": 1860.0762499999983,
+        "p50Ms": 994.2174999999988,
+        "p95Ms": 1516.6314999999886,
+        "meanMs": 1033.3020493849995,
+        "maxMs": 1811.297000000006,
         "queriesWithHits": 188
       }
     },
     {
       "library": "Orama",
       "size": 100000,
-      "buildMs": 1536.5701250000275,
-      "retainedHeapBytes": 243214792,
+      "buildMs": 1381.995540999982,
+      "retainedHeapBytes": 243272504,
       "retainedArrayBufferBytes": 0,
       "buildRuns": [
         {
-          "buildMs": 1488.6244590000133,
-          "retainedHeapBytes": 238715272,
+          "buildMs": 1370.0693329999922,
+          "retainedHeapBytes": 243396256,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 1542.7835830000113,
-          "retainedHeapBytes": 243276752,
+          "buildMs": 1381.995540999982,
+          "retainedHeapBytes": 238598192,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 1536.5701250000275,
-          "retainedHeapBytes": 243214792,
+          "buildMs": 1392.0252080000355,
+          "retainedHeapBytes": 243272504,
           "retainedArrayBufferBytes": 0
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 59.2019169999985,
-        "p95Ms": 5124.294959000021,
-        "meanMs": 677.0720693999982,
-        "maxMs": 6613.258042000001,
+        "p50Ms": 58.41099999996368,
+        "p95Ms": 5062.385084000009,
+        "meanMs": 668.7398347950012,
+        "maxMs": 6558.698334000015,
         "queriesWithHits": 143
       }
     },
     {
       "library": "FlexSearch",
       "size": 100000,
-      "buildMs": 2151.7186249999795,
-      "retainedHeapBytes": 256165528,
+      "buildMs": 1988.8030000000144,
+      "retainedHeapBytes": 256165408,
       "retainedArrayBufferBytes": 0,
       "buildRuns": [
         {
-          "buildMs": 2004.085334000003,
-          "retainedHeapBytes": 257445744,
+          "buildMs": 1871.3910419999738,
+          "retainedHeapBytes": 257457768,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 2151.7186249999795,
-          "retainedHeapBytes": 256079984,
+          "buildMs": 1988.8030000000144,
+          "retainedHeapBytes": 256074992,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 2418.630666000012,
-          "retainedHeapBytes": 256165528,
+          "buildMs": 2022.4623750000028,
+          "retainedHeapBytes": 256165408,
           "retainedArrayBufferBytes": 0
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 0.00733400002354756,
-        "p95Ms": 3.791625000012573,
-        "meanMs": 0.5149752200045624,
-        "maxMs": 6.807417000003625,
+        "p50Ms": 0.0061250000144355,
+        "p95Ms": 3.2669580000219867,
+        "meanMs": 0.42973417000088365,
+        "maxMs": 5.3109999999869615,
         "queriesWithHits": 51
       }
     },
     {
       "library": "fuzzysort",
       "size": 100000,
-      "buildMs": 0.1455839999835007,
-      "retainedHeapBytes": 801000,
+      "buildMs": 0.15895800001453608,
+      "retainedHeapBytes": 800888,
       "retainedArrayBufferBytes": 0,
       "buildRuns": [
         {
-          "buildMs": 2.7683750000433065,
+          "buildMs": 2.5383750000037253,
           "retainedHeapBytes": 783728,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 0.13370800000848249,
-          "retainedHeapBytes": 801000,
+          "buildMs": 0.13250000000698492,
+          "retainedHeapBytes": 800888,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 0.1455839999835007,
+          "buildMs": 0.15895800001453608,
           "retainedHeapBytes": 801000,
           "retainedArrayBufferBytes": 0
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 33.16391699999804,
-        "p95Ms": 63.7622080000001,
-        "meanMs": 36.040922960000174,
-        "maxMs": 108.55745800002478,
+        "p50Ms": 31.381582999951206,
+        "p95Ms": 59.07958399999188,
+        "meanMs": 33.72462144500198,
+        "maxMs": 104.19262499996694,
         "queriesWithHits": 53
       }
     },
     {
       "library": "uFuzzy",
       "size": 100000,
-      "buildMs": 28.911499999987427,
-      "retainedHeapBytes": 15568792,
+      "buildMs": 27.24891599995317,
+      "retainedHeapBytes": 15568816,
       "retainedArrayBufferBytes": 0,
       "buildRuns": [
         {
-          "buildMs": 29.7386669999687,
-          "retainedHeapBytes": 15568792,
+          "buildMs": 27.661124999984168,
+          "retainedHeapBytes": 15568816,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 28.911499999987427,
-          "retainedHeapBytes": 15503704,
+          "buildMs": 27.24891599995317,
+          "retainedHeapBytes": 15498312,
           "retainedArrayBufferBytes": 0
         },
         {
-          "buildMs": 27.98308299999917,
-          "retainedHeapBytes": 15576528,
+          "buildMs": 26.842583999969065,
+          "retainedHeapBytes": 15576512,
           "retainedArrayBufferBytes": 0
         }
       ],
       "search": {
         "samples": 200,
-        "p50Ms": 15.516708000039216,
-        "p95Ms": 69.66287500003818,
-        "meanMs": 29.76221958499547,
-        "maxMs": 160.1625420000055,
+        "p50Ms": 13.422083000012208,
+        "p95Ms": 66.34299999999348,
+        "meanMs": 27.93023871499928,
+        "maxMs": 150.35162499995204,
         "queriesWithHits": 91
       }
     }
@@ -521,9 +521,9 @@
   "asyncSlices": {
     "records": 100000,
     "probe": "self-rescheduling setTimeout(0); a gap that grows the index is a commit slice, one that shrinks it a rollback slice, one before the first commit a preparation slice",
-    "longestPreparationGapMs": 31.60620799998287,
-    "longestCommitGapMs": 22.02041699999245,
-    "longestRollbackGapMs": 41.334708000009414,
+    "longestPreparationGapMs": 28.996083999983966,
+    "longestCommitGapMs": 21.01537500001723,
+    "longestRollbackGapMs": 38.33037500001956,
     "abortedAtRecords": 50000
   }
 }
