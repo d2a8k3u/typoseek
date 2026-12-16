@@ -1,6 +1,22 @@
 {
   "name": "typoseek",
   "version": "1.1.0",
+  "description": "Typo-tolerant search for arrays of strings and records, from a short list of options to 100,000 records, with highlights and diacritic folding.",
+  "keywords": [
+    "search",
+    "fuzzy-search",
+    "fuzzy",
+    "typo-tolerance",
+    "typo-tolerant",
+    "full-text-search",
+    "autocomplete",
+    "typeahead",
+    "filter",
+    "diacritics",
+    "highlight",
+    "typescript",
+    "zero-dependency"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
