@@ -1,6 +1,6 @@
 {
   "name": "typoseek",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Typo-tolerant search for arrays of strings and records, from a short list of options to 100,000 records, with highlights and diacritic folding.",
   "keywords": [
     "search",

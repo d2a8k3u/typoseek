@@ -1,5 +1,11 @@
 # typoseek
 
+## 1.1.1
+
+### Patch Changes
+
+- The npm page shows a description and keywords, and the README shows results on 1,000 records and when another library fits better. The code is unchanged.
+
 ## 1.1.0
 
 ### Minor Changes
