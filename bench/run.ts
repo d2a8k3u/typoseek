@@ -10,7 +10,7 @@ import { itemAt } from './random.ts';
 
 const SEED = 20261110;
 
-const SIZES = [10_000, 100_000] as const;
+const SIZES = [1_000, 10_000, 100_000] as const;
 
 const QUERY_COUNT = 200;
 

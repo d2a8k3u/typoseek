@@ -9,7 +9,7 @@
 [![license](https://img.shields.io/npm/l/typoseek.svg)](https://github.com/d2a8k3u/typoseek/blob/main/LICENSE)
 [![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fd2a8k3u.github.io%2Ftyposeek%2Fcoverage.json)](https://github.com/d2a8k3u/typoseek/actions/workflows/pages.yml)
 
-Typo-tolerant search on 10,000 to 100,000 records in the browser or in Node, with a [capped cost](https://github.com/d2a8k3u/typoseek/blob/main/docs/options.md#limits) per query, highlight ranges for every hit and diacritics folded by default: `barclona` finds `Barcelona`, `lodz` finds `Łódź`. No runtime dependencies and no Node built-ins.
+Typo-tolerant search for arrays of strings and records in the browser or in Node, from a short list of options to 100,000 records. `barclona` finds `Barcelona`, `lodz` finds `Łódź`, and every hit comes with highlight ranges. The cost per query is [capped](https://github.com/d2a8k3u/typoseek/blob/main/docs/options.md#limits), and there are no runtime dependencies and no Node built-ins.
 
 Try it in the [live demo](https://d2a8k3u.github.io/typoseek/).
 
@@ -28,14 +28,21 @@ Try it in the [live demo](https://d2a8k3u.github.io/typoseek/).
 | Diacritics folded                                 | by default                            | with a custom `processTerm` | with `ignoreDiacritics`     | one `language` per index       | by default       | with `uFuzzy.latinize()`            |
 | Field weights                                     | yes                                   | `boost`                     | key `weight`                | `boost`                        | no               | no fields, plain strings            |
 | Add, update, remove                               | yes                                   | yes                         | add and remove              | yes                            | no index         | no index                            |
-| gzip size                                         | 13.3 kB                               | 5.88 kB                     | 9.63 kB                     | 25.3 kB                        | 8.46 kB          | 4.28 kB                             |
-| Search p95, 10,000 records                        | 5.52 ms                               | 2.08 ms                     | 146.79 ms                   | 55.69 ms                       | 4.08 ms          | 7.05 ms                             |
-| Search p95, 100,000 records                       | 11.71 ms                              | 26.49 ms                    | 1,516.63 ms                 | 5,062.39 ms                    | 59.08 ms         | 66.34 ms                            |
+| gzip size                                         | 14.1 kB                               | 5.88 kB                     | 9.63 kB                     | 25.3 kB                        | 8.46 kB          | 4.28 kB                             |
+| Search p95, 1,000 records                         | 1.84 ms                               | 0.47 ms                     | 14.62 ms                    | 5.44 ms                        | 0.53 ms          | 3.64 ms                             |
+| Search p95, 10,000 records                        | 6.60 ms                               | 2.29 ms                     | 150.57 ms                   | 59.13 ms                       | 4.26 ms          | 7.47 ms                             |
+| Search p95, 100,000 records                       | 13.43 ms                              | 27.15 ms                    | 1,527.74 ms                 | 5,191.55 ms                    | 53.97 ms         | 70.36 ms                            |
+| Queries with at least one hit, of 200, at 1,000   | 183                                   | 165                         | 185                         | 111                            | 44               | 93                                  |
 | Queries with at least one hit, of 200, at 100,000 | 186                                   | 165                         | 188                         | 143                            | 53               | 91                                  |
 
-Versions are MiniSearch 7.2.0, Fuse 7.5.0, Orama 3.1.18, fuzzysort 4.0.2 and uFuzzy 1.0.19. Sizes are from bundlejs on 2026-11-27. Timings and hit counts are from one run of `npm run bench` on an Apple M4 Pro, each library set as close to typoseek's defaults as it allows. At 10,000 records MiniSearch and fuzzysort answer faster, and typoseek is the second largest bundle. It also builds slower than the benchmark median, and at 10,000 records it holds more heap than the median. [BENCHMARK.md](https://github.com/d2a8k3u/typoseek/blob/main/BENCHMARK.md) has the machine, the dataset, build times, heap and how to rerun it.
+Versions are MiniSearch 7.2.0, Fuse 7.5.0, Orama 3.1.18, fuzzysort 4.0.2 and uFuzzy 1.0.19. Sizes are from bundlejs on 2026-12-16. Timings and hit counts are from one run of `npm run bench` on an Apple M4 Pro, each library set as close to typoseek's defaults as it allows. At 1,000 and 10,000 records MiniSearch and fuzzysort answer faster, and typoseek is the second largest bundle. It also builds slower than the median of the other libraries, and at 1,000 and 10,000 records it holds more heap than that median. [BENCHMARK.md](https://github.com/d2a8k3u/typoseek/blob/main/BENCHMARK.md) has the machine, the dataset, build times, heap and how to rerun it.
 
 Coming from Fuse, MiniSearch or match-sorter? [Migration](https://github.com/d2a8k3u/typoseek/blob/main/docs/migration.md) runs the same query through both libraries.
+
+## When another library fits better
+
+- Initials and scattered letters, such as `vsc` for `Visual Studio Code` in a file or command picker. typoseek matches words with typos, and the last query term also as a prefix or inside a word. It does not match scattered letters; fuzzysort does.
+- The smallest bundle. uFuzzy and MiniSearch are less than half the size of typoseek.
 
 ## Install
 
@@ -67,7 +74,7 @@ for (const hit of hits) {
 1 Barcelona [{"key":"","valueIndex":0,"ranges":[[0,9]]}]
 ```
 
-An index for records you search repeatedly and change over time. `createIndex` needs the record type as a type argument, so a misspelled key does not compile:
+`search` builds a new index on every call, which suits a short list. For a few hundred records or more searched on every keystroke, or records that change over time, build an index once. `createIndex` needs the record type as a type argument, so a misspelled key does not compile:
 
 ```ts
 import { createIndex } from 'typoseek';

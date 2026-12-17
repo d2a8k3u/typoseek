@@ -1,6 +1,6 @@
 # Benchmark
 
-Search latency, build time, retained heap and async indexing slices of typoseek next to six fuzzy search libraries, all from one run of `npm run bench` on 2026-12-12. The raw numbers are in [`bench/results/2026-12-12T04-47-32.613Z.json`](bench/results/2026-12-12T04-47-32.613Z.json). That file names typoseek 1.0.1, because the run came before the version bump. The code it measured is the code of 1.1.0.
+Search latency, build time, retained heap and async indexing slices of typoseek next to six fuzzy search libraries, all from one run of `npm run bench` on 2026-12-16. The raw numbers are in [`bench/results/2026-12-16T19-17-45.143Z.json`](bench/results/2026-12-16T19-17-45.143Z.json).
 
 ## Machine and versions
 
@@ -10,7 +10,7 @@ Search latency, build time, retained heap and async indexing slices of typoseek 
 | Memory                      | 48 GiB                         |
 | OS                          | Darwin 27.3.0 (macOS), arm64   |
 | Node                        | v24.20.0                       |
-| typoseek                    | 1.1.0                          |
+| typoseek                    | 1.1.1                          |
 | MiniSearch                  | 7.2.0                          |
 | Fuse (`fuse.js`)            | 7.5.0                          |
 | Orama (`@orama/orama`)      | 3.1.18                         |
@@ -29,41 +29,41 @@ Each library builds its index 3 times; build time and retained heap are the medi
 
 ## Search latency
 
-| Library    | p95 ms, 10,000 records | p50 ms, 10,000 records | p95 ms, 100,000 records | p50 ms, 100,000 records |
-| ---------- | ---------------------- | ---------------------- | ----------------------- | ----------------------- |
-| typoseek   | 5.52                   | 2.61                   | 11.71                   | 5.55                    |
-| MiniSearch | 2.08                   | 1.01                   | 26.49                   | 5.09                    |
-| Fuse       | 146.79                 | 96.91                  | 1,516.63                | 994.22                  |
-| Orama      | 55.69                  | 13.70                  | 5,062.39                | 58.41                   |
-| FlexSearch | 0.23                   | 0.004                  | 3.27                    | 0.006                   |
-| fuzzysort  | 4.08                   | 1.73                   | 59.08                   | 31.38                   |
-| uFuzzy     | 7.05                   | 1.70                   | 66.34                   | 13.42                   |
+| Library    | p95 ms, 1,000 records | p50 ms, 1,000 records | p95 ms, 10,000 records | p50 ms, 10,000 records | p95 ms, 100,000 records | p50 ms, 100,000 records |
+| ---------- | --------------------- | --------------------- | ---------------------- | ---------------------- | ----------------------- | ----------------------- |
+| typoseek   | 1.84                  | 0.84                  | 6.60                   | 2.84                   | 13.43                   | 6.04                    |
+| MiniSearch | 0.47                  | 0.29                  | 2.29                   | 1.10                   | 27.15                   | 5.64                    |
+| Fuse       | 14.62                 | 9.71                  | 150.57                 | 98.38                  | 1,527.74                | 1,013.99                |
+| Orama      | 5.44                  | 3.92                  | 59.13                  | 14.19                  | 5,191.55                | 58.95                   |
+| FlexSearch | 0.03                  | 0.003                 | 0.25                   | 0.004                  | 4.00                    | 0.007                   |
+| fuzzysort  | 0.53                  | 0.20                  | 4.26                   | 1.95                   | 53.97                   | 27.54                   |
+| uFuzzy     | 3.64                  | 0.90                  | 7.47                   | 1.78                   | 70.36                   | 14.74                   |
 
 The libraries do not match the same records, so read latency next to how many of the 200 queries returned at least one result:
 
-| Library    | Queries with results, 10,000 records | Queries with results, 100,000 records |
-| ---------- | ------------------------------------ | ------------------------------------- |
-| typoseek   | 186                                  | 186                                   |
-| MiniSearch | 173                                  | 165                                   |
-| Fuse       | 189                                  | 188                                   |
-| Orama      | 121                                  | 143                                   |
-| FlexSearch | 50                                   | 51                                    |
-| fuzzysort  | 48                                   | 53                                    |
-| uFuzzy     | 90                                   | 91                                    |
+| Library    | Queries with results, 1,000 records | Queries with results, 10,000 records | Queries with results, 100,000 records |
+| ---------- | ----------------------------------- | ------------------------------------ | ------------------------------------- |
+| typoseek   | 183                                 | 186                                  | 186                                   |
+| MiniSearch | 165                                 | 173                                  | 165                                   |
+| Fuse       | 185                                 | 189                                  | 188                                   |
+| Orama      | 111                                 | 121                                  | 143                                   |
+| FlexSearch | 48                                  | 50                                   | 51                                    |
+| fuzzysort  | 44                                  | 48                                   | 53                                    |
+| uFuzzy     | 93                                  | 90                                   | 91                                    |
 
 ## Build time and retained heap
 
-| Library    | Build ms, 10,000 records | Heap MB, 10,000 records | Build ms, 100,000 records | Heap MB, 100,000 records |
-| ---------- | ------------------------ | ----------------------- | ------------------------- | ------------------------ |
-| typoseek   | 111                      | 23.2                    | 629                       | 82.2                     |
-| MiniSearch | 62                       | 21.0                    | 824                       | 104.2                    |
-| Fuse       | 37                       | 13.7                    | 343                       | 127.7                    |
-| Orama      | 105                      | 37.8                    | 1,382                     | 243.3                    |
-| FlexSearch | 175                      | 60.0                    | 1,989                     | 256.2                    |
-| fuzzysort  | 0.04                     | 0.1                     | 0.16                      | 0.8                      |
-| uFuzzy     | 3                        | 1.5                     | 27                        | 15.6                     |
+| Library    | Build ms, 1,000 records | Heap MB, 1,000 records | Build ms, 10,000 records | Heap MB, 10,000 records | Build ms, 100,000 records | Heap MB, 100,000 records |
+| ---------- | ----------------------- | ---------------------- | ------------------------ | ----------------------- | ------------------------- | ------------------------ |
+| typoseek   | 21                      | 5.9                    | 115                      | 23.2                    | 682                       | 82.2                     |
+| MiniSearch | 6                       | 3.4                    | 65                       | 21.0                    | 885                       | 104.2                    |
+| Fuse       | 5                       | 1.5                    | 35                       | 13.7                    | 357                       | 127.7                    |
+| Orama      | 12                      | 5.6                    | 118                      | 37.8                    | 1,549                     | 243.4                    |
+| FlexSearch | 19                      | 11.3                   | 203                      | 60.0                    | 2,453                     | 256.2                    |
+| fuzzysort  | 0.02                    | 0.0                    | 0.03                     | 0.1                     | 0.14                      | 0.8                      |
+| uFuzzy     | 0.49                    | 0.2                    | 3                        | 1.6                     | 29                        | 15.6                     |
 
-At 100,000 records typoseek retains 82.2 MB of heap, plus 2.30 MB in array buffers (its record token streams, read from the first of the three builds, because this run measured the other two too low), which `heapUsed` does not count; the other libraries keep none. The median of the six other libraries is 116.0 MB, so typoseek meets its memory target, retained heap below that median, by 33.8 MB (29.1%).
+At 100,000 records typoseek retains 82.2 MB of heap, plus 2.30 MB in array buffers (its record token streams), which `heapUsed` does not count; the other libraries keep none. The median of the six other libraries is 116.0 MB, so typoseek meets its memory target, retained heap below that median, by 33.8 MB (29.1%).
 
 ## Async indexing
 
@@ -71,9 +71,9 @@ While `addAllAsync` indexes 100,000 records, a self-rescheduling `setTimeout(0)`
 
 | Slice       | Longest gap ms |
 | ----------- | -------------- |
-| Preparation | 29.0           |
-| Commit      | 21.0           |
-| Rollback    | 38.3           |
+| Preparation | 35.6           |
+| Commit      | 22.0           |
+| Rollback    | 34.1           |
 
 ## Library settings
 
