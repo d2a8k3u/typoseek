@@ -6,4 +6,5 @@ reports
 demo/dist
 test-results
 playwright-report
+.vitest
 .agent-docs/*/logs

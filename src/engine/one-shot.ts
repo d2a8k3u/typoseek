@@ -22,7 +22,7 @@ import type {
 } from '../types';
 import { createPipeline, prepareArrayItem } from './prepare';
 import { checkedQuery, searchResponse } from './respond';
-import { commitRecords, createBatch, createState, type StateConfig } from './state';
+import { beginCommit, createBatch, createState, type StateConfig } from './state';
 
 type OneShotOptions<T> = SearchOptions<T> &
   PipelineOptions & { readonly limits?: Partial<Limits>; readonly keys?: readonly KeySpec<T>[] };
@@ -103,7 +103,13 @@ export function search<T>(
   const state = createState<T, StateConfig>({ fields, idKey: undefined, pipeline, limits });
   const batch = createBatch();
   const prepared = Array.from(checked, (item, position) => prepareArrayItem(state, item, position, itemKind, batch));
-  commitRecords(state, prepared, 0, batch);
+  const { commit, addCreatedTermsToGramLists } = beginCommit(state, batch);
+  for (const [docNum, record] of prepared.entries()) {
+    commit(record, docNum);
+  }
+  if (searchOptions.infix) {
+    addCreatedTermsToGramLists();
+  }
   return searchResponse(state, text, searchOptions, (doc, docNum, matches) => ({
     refIndex: docNum,
     item: doc.item,
