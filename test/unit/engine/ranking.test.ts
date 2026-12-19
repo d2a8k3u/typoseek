@@ -80,6 +80,12 @@ describe('FR-4 ranking', () => {
     expect(hitIds(response)).toEqual([2, 1]);
   });
 
+  test('among equally good expansions of a query term a record ranks by the one that scores highest in it', () => {
+    const response = searchRecords(docs('cats cats x y', 'cats catalog catalog catalog'), TEXT_KEY, 'cat');
+
+    expect(hitIds(response)).toEqual([2, 1]);
+  });
+
   describe('(e) infix matching only for the last token of the query when it is a positive term clause of 3 or more code points', () => {
     const state = buildState(docs('bobcat', 'bobcat big dog', 'tomcat lynx'), TEXT_KEY);
 
