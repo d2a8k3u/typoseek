@@ -95,9 +95,12 @@ interface TermMatch extends MatchedTerm {
 
 type PhrasePosition = MatchedTerm | undefined;
 
-interface ClauseHit {
+interface MatchGrade {
   readonly typoCost: number;
   readonly kind: MatchKind;
+}
+
+interface ClauseHit extends MatchGrade {
   readonly contribution: number;
 }
 
@@ -308,13 +311,12 @@ function weightedFrequency<T>(context: SearchContext<T>, docNum: number, matched
   return weighted;
 }
 
+function compareGrades(a: MatchGrade, b: MatchGrade): number {
+  return a.typoCost - b.typoCost || KIND_RANK[a.kind] - KIND_RANK[b.kind];
+}
+
 function compareTermHits(a: TermHit, b: TermHit): number {
-  return (
-    a.typoCost - b.typoCost ||
-    KIND_RANK[a.kind] - KIND_RANK[b.kind] ||
-    b.contribution - a.contribution ||
-    compareCodePoints(a.term, b.term)
-  );
+  return compareGrades(a, b) || b.contribution - a.contribution || compareCodePoints(a.term, b.term);
 }
 
 function heldMatches<T>(context: SearchContext<T>, clause: TermClause): readonly HeldMatch[] {
@@ -328,17 +330,20 @@ function termClauseHits<T>(
 ): ReadonlyMap<number, ClauseHit> {
   const hits = new Map<number, TermHit>();
   for (const { match, docNums } of held) {
+    const grade: MatchGrade = { typoCost: typoCost(match.expansion), kind: match.expansion.kind };
     for (const docNum of docNums) {
       if (isCandidate[docNum] !== 1) {
         continue;
       }
+      const best = hits.get(docNum);
+      if (best !== undefined && compareGrades(grade, best) > 0) {
+        continue;
+      }
       const hit = {
-        typoCost: typoCost(match.expansion),
-        kind: match.expansion.kind,
+        ...grade,
         contribution: termContribution(weightedFrequency(context, docNum, match)),
         term: match.expansion.term,
       };
-      const best = hits.get(docNum);
       if (best === undefined || compareTermHits(hit, best) < 0) {
         hits.set(docNum, hit);
       }
