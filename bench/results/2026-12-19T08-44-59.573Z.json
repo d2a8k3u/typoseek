@@ -1,0 +1,754 @@
+{
+  "measuredAt": "2026-12-19T08:44:59.573Z",
+  "command": "npm run bench",
+  "machine": {
+    "cpu": "Apple M4 Pro",
+    "logicalCores": 14,
+    "memoryBytes": 51539607552,
+    "os": "Darwin 27.3.0",
+    "osVersion": "Darwin Kernel Version 27.3.0: Sat Nov 14 16:58:31 PST 2026; root:xnu-13432.61.2~6/RELEASE_ARM64_T6041",
+    "arch": "arm64",
+    "node": "v24.20.0"
+  },
+  "packages": {
+    "typoseek": "1.1.2",
+    "minisearch": "7.2.0",
+    "fuse.js": "7.5.0",
+    "@orama/orama": "3.1.18",
+    "flexsearch": "0.8.212",
+    "fuzzysort": "4.0.2",
+    "@leeoniya/ufuzzy": "1.0.19",
+    "tinybench": "6.2.3"
+  },
+  "dataset": {
+    "seed": 20261110,
+    "sizes": [
+      1000,
+      10000,
+      100000
+    ],
+    "queries": 200,
+    "warmupQueries": 20,
+    "buildRuns": 3
+  },
+  "percentiles": "nearest rank over one sample per query",
+  "libraries": [
+    {
+      "name": "typoseek",
+      "packageName": "typoseek",
+      "settings": "defaults: AND of all terms, 1 typo (OSA) from 4 and 2 typos from 8 code points, prefix and infix on the last term, diacritic folding, highlights, limit 20"
+    },
+    {
+      "name": "MiniSearch",
+      "packageName": "minisearch",
+      "settings": "combineWith AND, fuzzy 1 edit (Levenshtein) from 4 and 2 edits from 8 letters, prefix on the last term, processTerm foldTerm from typoseek, first 20 results"
+    },
+    {
+      "name": "Fuse",
+      "packageName": "fuse.js",
+      "settings": "useTokenSearch with tokenMatch all, threshold 0.25 (1 error per 4 letters), ignoreLocation, ignoreDiacritics, limit 20"
+    },
+    {
+      "name": "Orama",
+      "packageName": "@orama/orama",
+      "settings": "threshold 0 (all terms), tolerance per query = the largest typo budget of its terms (1 from 4, 2 from 8 letters), default prefix matching, the default English tokenizer (folds é, splits words at á, ř or ž), limit 20"
+    },
+    {
+      "name": "FlexSearch",
+      "packageName": "flexsearch",
+      "settings": "Document over one field joining title, body and tag (FlexSearch matches all query terms within one field), tokenize forward (prefix), encoder LatinBalance (diacritic and phonetic normalization, no edit distance), limit 20"
+    },
+    {
+      "name": "fuzzysort",
+      "packageName": "fuzzysort",
+      "settings": "snapshot of the three keys, subsequence matching per space-separated term (no edit distance), default threshold, limit 20"
+    },
+    {
+      "name": "uFuzzy",
+      "packageName": "@leeoniya/ufuzzy",
+      "settings": "intraMode SingleError (1 insertion, substitution, transposition or deletion per term), terms in any order (up to 3 permuted), latinized haystack and needle, ranked only when at most 1,000 records match (default infoThresh), first 20 results"
+    }
+  ],
+  "results": [
+    {
+      "library": "typoseek",
+      "size": 1000,
+      "buildMs": 22.32529199999999,
+      "retainedHeapBytes": 5918976,
+      "retainedArrayBufferBytes": 22836,
+      "buildRuns": [
+        {
+          "buildMs": 22.32529199999999,
+          "retainedHeapBytes": 6139176,
+          "retainedArrayBufferBytes": 22836
+        },
+        {
+          "buildMs": 20.275666,
+          "retainedHeapBytes": 5866760,
+          "retainedArrayBufferBytes": 22836
+        },
+        {
+          "buildMs": 23.690832999999998,
+          "retainedHeapBytes": 5918976,
+          "retainedArrayBufferBytes": 22836
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 0.8112919999999804,
+        "p95Ms": 1.745207999999991,
+        "meanMs": 0.9325069199999987,
+        "maxMs": 2.0963330000000155,
+        "queriesWithHits": 183
+      }
+    },
+    {
+      "library": "MiniSearch",
+      "size": 1000,
+      "buildMs": 6.159375000000011,
+      "retainedHeapBytes": 3358360,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 7.02295799999996,
+          "retainedHeapBytes": 3385192,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 5.697834,
+          "retainedHeapBytes": 3355960,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 6.159375000000011,
+          "retainedHeapBytes": 3358360,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 0.2708340000000362,
+        "p95Ms": 0.4492499999999495,
+        "meanMs": 0.2744827150000016,
+        "maxMs": 1.6051659999999401,
+        "queriesWithHits": 165
+      }
+    },
+    {
+      "library": "Fuse",
+      "size": 1000,
+      "buildMs": 4.725500000000011,
+      "retainedHeapBytes": 1486944,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 4.8921249999999645,
+          "retainedHeapBytes": 1581408,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 4.551832999999988,
+          "retainedHeapBytes": 1486944,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 4.725500000000011,
+          "retainedHeapBytes": 1479224,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 9.149832999999944,
+        "p95Ms": 13.91195800000014,
+        "meanMs": 9.415647225000018,
+        "maxMs": 15.758458000000019,
+        "queriesWithHits": 185
+      }
+    },
+    {
+      "library": "Orama",
+      "size": 1000,
+      "buildMs": 11.196917000000212,
+      "retainedHeapBytes": 5572864,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 13.088875000000371,
+          "retainedHeapBytes": 5807184,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 11.196917000000212,
+          "retainedHeapBytes": 5560112,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 9.743792000000212,
+          "retainedHeapBytes": 5572864,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 3.4883340000001226,
+        "p95Ms": 4.927374999999756,
+        "meanMs": 3.170069580000007,
+        "maxMs": 6.704207999999653,
+        "queriesWithHits": 111
+      }
+    },
+    {
+      "library": "FlexSearch",
+      "size": 1000,
+      "buildMs": 17.745915999999852,
+      "retainedHeapBytes": 11332488,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 18.165250000000015,
+          "retainedHeapBytes": 11706352,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 16.56854199999998,
+          "retainedHeapBytes": 11332488,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 17.745915999999852,
+          "retainedHeapBytes": 11327248,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 0.002791999999772088,
+        "p95Ms": 0.026208000000224274,
+        "meanMs": 0.006065455000000382,
+        "maxMs": 0.07324999999991633,
+        "queriesWithHits": 48
+      }
+    },
+    {
+      "library": "fuzzysort",
+      "size": 1000,
+      "buildMs": 0.021040999999968335,
+      "retainedHeapBytes": 8888,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 0.12754199999972116,
+          "retainedHeapBytes": 13712,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 0.021040999999968335,
+          "retainedHeapBytes": 8888,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 0.016665999999986525,
+          "retainedHeapBytes": 8888,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 0.19362499999988358,
+        "p95Ms": 0.5505829999997331,
+        "meanMs": 0.23292330999998737,
+        "maxMs": 1.2835839999997916,
+        "queriesWithHits": 44
+      }
+    },
+    {
+      "library": "uFuzzy",
+      "size": 1000,
+      "buildMs": 0.4131670000001577,
+      "retainedHeapBytes": 160296,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 4.618750000000091,
+          "retainedHeapBytes": 104632,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 0.4125829999998132,
+          "retainedHeapBytes": 160296,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 0.4131670000001577,
+          "retainedHeapBytes": 164064,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 0.8187090000001263,
+        "p95Ms": 3.5334170000000995,
+        "meanMs": 1.312151039999976,
+        "maxMs": 11.48483299999998,
+        "queriesWithHits": 93
+      }
+    },
+    {
+      "library": "typoseek",
+      "size": 10000,
+      "buildMs": 107.44200000000001,
+      "retainedHeapBytes": 23155552,
+      "retainedArrayBufferBytes": 230860,
+      "buildRuns": [
+        {
+          "buildMs": 107.44200000000001,
+          "retainedHeapBytes": 23156016,
+          "retainedArrayBufferBytes": 230860
+        },
+        {
+          "buildMs": 108.89220800000021,
+          "retainedHeapBytes": 23155552,
+          "retainedArrayBufferBytes": 230860
+        },
+        {
+          "buildMs": 106.78587499999958,
+          "retainedHeapBytes": 23146080,
+          "retainedArrayBufferBytes": 230860
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 2.628874999999425,
+        "p95Ms": 5.920916999999463,
+        "meanMs": 3.035122504999954,
+        "maxMs": 8.306416000000354,
+        "queriesWithHits": 186
+      }
+    },
+    {
+      "library": "MiniSearch",
+      "size": 10000,
+      "buildMs": 60.50758399999995,
+      "retainedHeapBytes": 21028464,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 59.6244999999999,
+          "retainedHeapBytes": 21026976,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 60.50758399999995,
+          "retainedHeapBytes": 21030152,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 62.81700000000001,
+          "retainedHeapBytes": 21028464,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 0.9785000000001673,
+        "p95Ms": 1.9031670000003942,
+        "meanMs": 1.0461139699999877,
+        "maxMs": 3.1671669999996084,
+        "queriesWithHits": 173
+      }
+    },
+    {
+      "library": "Fuse",
+      "size": 10000,
+      "buildMs": 33.89666699999998,
+      "retainedHeapBytes": 13711528,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 33.815207999999984,
+          "retainedHeapBytes": 13708352,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 34.83399999999983,
+          "retainedHeapBytes": 13716648,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 33.89666699999998,
+          "retainedHeapBytes": 13711528,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 95.28620799999953,
+        "p95Ms": 144.82791700000053,
+        "meanMs": 98.29949355499986,
+        "maxMs": 175.4150840000002,
+        "queriesWithHits": 189
+      }
+    },
+    {
+      "library": "Orama",
+      "size": 10000,
+      "buildMs": 108.47791599999982,
+      "retainedHeapBytes": 37820880,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 109.07949999999983,
+          "retainedHeapBytes": 37820880,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 108.47791599999982,
+          "retainedHeapBytes": 37844376,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 101.89016700000138,
+          "retainedHeapBytes": 37734928,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 13.255749999996624,
+        "p95Ms": 55.729208000000654,
+        "meanMs": 15.461051274999978,
+        "maxMs": 72.80466700000034,
+        "queriesWithHits": 121
+      }
+    },
+    {
+      "library": "FlexSearch",
+      "size": 10000,
+      "buildMs": 172.729209000001,
+      "retainedHeapBytes": 60001288,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 172.729209000001,
+          "retainedHeapBytes": 60849680,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 171.30824999999822,
+          "retainedHeapBytes": 59989048,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 173.97712500000125,
+          "retainedHeapBytes": 60001288,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 0.004291000001103384,
+        "p95Ms": 0.23087500000110595,
+        "meanMs": 0.0456257800000094,
+        "maxMs": 0.3324170000014419,
+        "queriesWithHits": 50
+      }
+    },
+    {
+      "library": "fuzzysort",
+      "size": 10000,
+      "buildMs": 0.04820800000015879,
+      "retainedHeapBytes": 80888,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 0.050749999998515705,
+          "retainedHeapBytes": 81136,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 0.04820800000015879,
+          "retainedHeapBytes": 80888,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 0.030582999999751337,
+          "retainedHeapBytes": 80888,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 1.7543750000004366,
+        "p95Ms": 4.109959000001254,
+        "meanMs": 2.027993565000271,
+        "maxMs": 7.707999999998719,
+        "queriesWithHits": 48
+      }
+    },
+    {
+      "library": "uFuzzy",
+      "size": 10000,
+      "buildMs": 2.718249999998079,
+      "retainedHeapBytes": 1557464,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 2.764374999998836,
+          "retainedHeapBytes": 1477880,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 2.7054169999973965,
+          "retainedHeapBytes": 1557464,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 2.718249999998079,
+          "retainedHeapBytes": 1557464,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 1.7102080000004207,
+        "p95Ms": 6.918375000001106,
+        "meanMs": 2.7255985999998296,
+        "maxMs": 21.970667000001413,
+        "queriesWithHits": 90
+      }
+    },
+    {
+      "library": "typoseek",
+      "size": 100000,
+      "buildMs": 626.9085419999974,
+      "retainedHeapBytes": 82186176,
+      "retainedArrayBufferBytes": 2297532,
+      "buildRuns": [
+        {
+          "buildMs": 626.9085419999974,
+          "retainedHeapBytes": 82186176,
+          "retainedArrayBufferBytes": 2297532
+        },
+        {
+          "buildMs": 628.070249999997,
+          "retainedHeapBytes": 82178392,
+          "retainedArrayBufferBytes": 2297532
+        },
+        {
+          "buildMs": 620.5792910000018,
+          "retainedHeapBytes": 82207736,
+          "retainedArrayBufferBytes": 2297532
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 5.255292000001646,
+        "p95Ms": 12.517707999999402,
+        "meanMs": 6.287715599999832,
+        "maxMs": 20.859375,
+        "queriesWithHits": 186
+      }
+    },
+    {
+      "library": "MiniSearch",
+      "size": 100000,
+      "buildMs": 837.2054159999971,
+      "retainedHeapBytes": 104222536,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 837.2054159999971,
+          "retainedHeapBytes": 104202368,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 820.276165999996,
+          "retainedHeapBytes": 104225504,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 873.1676250000019,
+          "retainedHeapBytes": 104222536,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 4.804541999998037,
+        "p95Ms": 26.96366599999601,
+        "meanMs": 8.73737892499994,
+        "maxMs": 51.86516700000357,
+        "queriesWithHits": 165
+      }
+    },
+    {
+      "library": "Fuse",
+      "size": 100000,
+      "buildMs": 337.66941699999734,
+      "retainedHeapBytes": 127714328,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 337.66941699999734,
+          "retainedHeapBytes": 127712992,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 335.30133399999613,
+          "retainedHeapBytes": 127714328,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 338.66329199999745,
+          "retainedHeapBytes": 127731312,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 980.3248330000206,
+        "p95Ms": 1487.4517920000071,
+        "meanMs": 1015.0187185500007,
+        "maxMs": 1830.2929580000055,
+        "queriesWithHits": 188
+      }
+    },
+    {
+      "library": "Orama",
+      "size": 100000,
+      "buildMs": 1388.951915999991,
+      "retainedHeapBytes": 243417088,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 1365.3446669999976,
+          "retainedHeapBytes": 243427736,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 1419.5358330000308,
+          "retainedHeapBytes": 243417088,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 1388.951915999991,
+          "retainedHeapBytes": 238761464,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 55.8348330000299,
+        "p95Ms": 5026.037333999993,
+        "meanMs": 663.5810191549992,
+        "maxMs": 6517.371291999996,
+        "queriesWithHits": 143
+      }
+    },
+    {
+      "library": "FlexSearch",
+      "size": 100000,
+      "buildMs": 1983.700582999969,
+      "retainedHeapBytes": 256184392,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 1909.5790419999976,
+          "retainedHeapBytes": 257423432,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 1983.700582999969,
+          "retainedHeapBytes": 256184392,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 2028.0560410000035,
+          "retainedHeapBytes": 256184040,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 0.005999999993946403,
+        "p95Ms": 3.325416999985464,
+        "meanMs": 0.4393906199987395,
+        "maxMs": 5.51420799997868,
+        "queriesWithHits": 51
+      }
+    },
+    {
+      "library": "fuzzysort",
+      "size": 100000,
+      "buildMs": 0.12312499998370185,
+      "retainedHeapBytes": 800784,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 2.5905840000486933,
+          "retainedHeapBytes": 803384,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 0.11875000002328306,
+          "retainedHeapBytes": 800784,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 0.12312499998370185,
+          "retainedHeapBytes": 800784,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 25.765666999970563,
+        "p95Ms": 49.597291000012774,
+        "meanMs": 27.698272524999044,
+        "maxMs": 90.65991600003326,
+        "queriesWithHits": 53
+      }
+    },
+    {
+      "library": "uFuzzy",
+      "size": 100000,
+      "buildMs": 26.78174999996554,
+      "retainedHeapBytes": 15573416,
+      "retainedArrayBufferBytes": 0,
+      "buildRuns": [
+        {
+          "buildMs": 27.576041999971494,
+          "retainedHeapBytes": 15505656,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 26.78174999996554,
+          "retainedHeapBytes": 15573416,
+          "retainedArrayBufferBytes": 0
+        },
+        {
+          "buildMs": 26.73100000002887,
+          "retainedHeapBytes": 15573416,
+          "retainedArrayBufferBytes": 0
+        }
+      ],
+      "search": {
+        "samples": 200,
+        "p50Ms": 13.210916000010911,
+        "p95Ms": 64.62800000002608,
+        "meanMs": 27.37434644499997,
+        "maxMs": 144.6449160000193,
+        "queriesWithHits": 91
+      }
+    }
+  ],
+  "asyncSlices": {
+    "records": 100000,
+    "probe": "self-rescheduling setTimeout(0); a gap that grows the index is a commit slice, one that shrinks it a rollback slice, one before the first commit a preparation slice",
+    "longestPreparationGapMs": 36.65395800000988,
+    "longestCommitGapMs": 24.004458999959752,
+    "longestRollbackGapMs": 35.6430419999524,
+    "abortedAtRecords": 50000
+  }
+}
