@@ -137,6 +137,8 @@ reviews:
       requirements: |
         Follows Conventional Commits: `type(scope): summary`, where the scope is optional and `!` marks a
         breaking change.
+    description:
+      mode: 'off'
 
   finishing_touches:
     unit_tests:
