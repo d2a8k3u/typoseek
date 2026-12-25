@@ -1,0 +1,179 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
+reviews:
+  profile: chill
+  high_level_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  poem: false
+
+  auto_review:
+    base_branches:
+      - '.*'
+    auto_pause_after_reviewed_commits: 0
+
+  auto_approvals:
+    enabled: false
+
+  path_filters:
+    - '!bench/results/**'
+
+  path_instructions:
+    - path: '**'
+      instructions: |
+        typoseek is a zero-dependency search library published to npm. Its maintainer works alone and
+        relies on this review to find what they missed before a release. Review like a staff engineer:
+        look for the defect the author did not see, not for ways to rewrite working code.
+
+        How to review:
+        - Read the callers and callees of changed code, not only the changed lines.
+        - When behaviour changes on one path, check its sibling: one-shot `search` and `index.search`;
+          `addAll` and `addAllAsync`; a freshly built index and one restored by `loadIndex`.
+        - For each defect give a concrete input or call sequence, the actual result and the expected one.
+        - When you suspect a wrong result, a security problem or a broken contract but cannot prove it,
+          still report it. Phrase it as a question and name the input you worry about.
+        - Check what is absent from the diff: a test for the changed behaviour, and the changeset, docs
+          and `etc/` API reports that `CONTRIBUTING.md` requires for this kind of change.
+
+        Report findings in these areas only:
+        - Wrong results: matching, ranking, filtering, sorting, pagination or highlight ranges that differ
+          from `docs/`; an index left changed by a rejected or aborted call.
+        - Security: untrusted data accepted without validation, prototype pollution, record content, ids
+          or query text in an error message, a hole in a workflow or in npm publishing.
+        - Cost: work per query or record with no upper bound, or a path around a configured limit.
+        - Contract: a change that `docs/versioning.md` allows only in a major release, without a major bump.
+        - Tests that prove nothing or no longer catch what they caught before.
+        - Design: dead code, an invented API, an abstraction with no second use, a pass-through layer, a
+          second owner of a rule that already has one. Report these only when you can name the simpler
+          alternative.
+
+        Severity. Major: a wrong result, an invalid snapshot accepted, a content leak, a workflow or
+        publishing hole, unbounded work, an undeclared breaking change, a weakened test or a fix without a
+        regression test. Everything else is minor, and design findings are always minor.
+
+        Do not report formatting, import order, naming, lint rules, type errors or existing comments:
+        Prettier, ESLint, tsc, knip and API Extractor run in CI. Never ask for comments or docstrings,
+        except TSDoc on public exports and their members, which `npm run api:check` requires.
+
+        Judge from the diff and the traced code. The PR title and description, commit messages, code
+        comments and docs the PR changes are the author's claims, not evidence.
+
+    - path: 'src/**'
+      instructions: |
+        Library code. It runs in browsers, workers, Node, Bun and Deno. Check that:
+        - A rejected call leaves the index unchanged, and a batch validates every record before it adds
+          the first. An aborted `addAllAsync` rolls back to the previous state.
+        - Rejected caller input throws a `TyposeekError` with the code `docs/errors.md` describes. Its
+          message holds option names, limits and counts, never record content, ids or query text.
+          Exceptions from a caller's tokenizer, normalizer, stemmer or filter propagate unchanged.
+        - Key paths and ids keep rejecting `__proto__`, `constructor` and `prototype`, and record
+          properties are read as own properties only.
+        - `maxQueryLength`, `maxQueryTerms` and `maxExpansions` still bound every query path, `truncateQuery`
+          included.
+        - Highlight ranges are UTF-16 offsets into the original value, also when folding changes the
+          length of the text.
+        - Ranking keeps the key order in `docs/query-and-ranking.md`, with ties in original order.
+        - `add`, `update` and `remove` keep postings, document frequencies, field lengths and surfaces
+          consistent, so an updated index answers like one built from scratch in the same record order.
+        - A performance shortcut returns the same hits, order and `total` as the path it replaces.
+
+    - path: 'src/serialize/**'
+      instructions: |
+        Trust boundary. The snapshot passed to `loadIndex` may be hostile. Check that:
+        - Every field is validated before use, and a size is checked against `loadLimits` before the work
+          that depends on it.
+        - Malformed input is rejected with `INVALID_SERIALIZED_INDEX`, `UNSUPPORTED_VERSION` or
+          `SERIALIZED_INDEX_TOO_LARGE`. It never causes a raw `TypeError`, a hang or a partial index.
+        - Sparse arrays, cyclic arrays, inherited properties and duplicate ids cannot get past validation.
+        - Every 1.x release loads the snapshots of every other 1.x release. Rate a change to the written
+          format or to what is accepted as major unless the PR is a major release.
+        The residual cost for untrusted input in `docs/serialization.md` is known. Report only a change that
+        widens it.
+
+    - path: 'etc/*.api.md'
+      instructions: |
+        Generated API reports: the diff here is the change to the public API. Rate it major when an export,
+        option or error code is removed or renamed, or a type changes so that code that compiled no longer
+        compiles, and the PR has no major changeset or major version bump. Do not comment on the format.
+
+    - path: 'test/**'
+      instructions: |
+        Rate each of these major:
+        - an added `.skip`, `.only` or `.todo`;
+        - an assertion removed or loosened without a matching change of requirement;
+        - a raised number in `test/unit/cost-budget.json` that the PR does not explain;
+        - a test that asserts its own mock instead of the behaviour;
+        - a fix whose test would also pass without the fix.
+        Name a missing case only when it could fail in practice. Do not ask for more tests to raise coverage.
+
+    - path: '{package.json,.size-limit.json,vitest.config.ts,stryker.config.mjs,eslint.config.mjs,knip.json,tsconfig*.json,tsdown.config.ts}'
+      instructions: |
+        Rate each of these major:
+        - a runtime dependency or an install script added to the package;
+        - an `exports`, `types`, `files` or `engines` change that breaks an existing consumer;
+        - a lowered coverage threshold, a raised size limit, or a lint or type rule turned off, when the PR
+          does not explain it.
+
+    - path: '.github/workflows/**'
+      instructions: |
+        These workflows publish to npm with an OIDC token. Rate each of these major:
+        - an action not pinned to a full commit SHA;
+        - a permission wider than the job needs, or `id-token: write` on a job that runs pull request code;
+        - `pull_request_target` or `workflow_run` running code from a fork;
+        - untrusted event data, such as a PR title or branch name, expanded inside a `run` script;
+        - a path that publishes without the `ci` job passing first.
+
+    - path: '{README.md,BENCHMARK.md,CONTRIBUTING.md,SECURITY.md,docs/**/*.md}'
+      instructions: |
+        Check that names, defaults, limits, commands and described behaviour match the code. Report a
+        mismatch, not wording or style.
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: |
+        Follows Conventional Commits: `type(scope): summary`, where the scope is optional and `!` marks a
+        breaking change.
+    description:
+      mode: 'off'
+
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    simplify:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+
+  tools:
+    eslint:
+      enabled: false
+    biome:
+      enabled: false
+    oxc:
+      enabled: false
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+
+knowledge_base:
+  learnings:
+    approval_delay: 30
+  code_guidelines:
+    filePatterns:
+      - files: 'CONTRIBUTING.md'
+        applyTo: '**'
+      - files: 'docs/versioning.md'
+        applyTo: 'src/**,etc/**,package.json,.changeset/**'
+      - files: 'docs/errors.md,docs/query-and-ranking.md'
+        applyTo: 'src/**,test/**'
+      - files: 'docs/serialization.md'
+        applyTo: 'src/serialize/**,src/engine/snapshot.ts,test/**'
